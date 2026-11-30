@@ -1,4 +1,5 @@
-import { Contrast, Moon, Settings, Sun } from "lucide-react";
+import { Contrast, Link2, Moon, Settings, Sun } from "lucide-react";
+import { Button } from "./Button";
 import type { Accent, Theme, View } from "../lib/types";
 import { IconButton } from "./IconButton";
 
@@ -9,6 +10,9 @@ interface TopBarProps {
   accent: Accent;
   onCycleTheme: () => void;
   onCycleAccent: () => void;
+  captureArmed: boolean;
+  captureCount: number;
+  onToggleCapture: () => void;
 }
 
 const themeLabels: Record<Theme, string> = {
@@ -24,6 +28,9 @@ export function TopBar({
   accent,
   onCycleTheme,
   onCycleAccent,
+  captureArmed,
+  captureCount,
+  onToggleCapture,
 }: TopBarProps) {
   const themeIcon =
     theme === "light" ? (
@@ -51,6 +58,21 @@ export function TopBar({
         ))}
       </nav>
       <div className="topbar__actions">
+        <Button
+          variant={captureArmed ? "filled" : "text"}
+          className="topbar__capture"
+          aria-label={captureArmed ? "Stop capturing" : "Start capturing"}
+          aria-pressed={captureArmed}
+          icon={<Link2 size={16} />}
+          onClick={onToggleCapture}
+        >
+          Capture
+          {captureArmed ? (
+            <span className="topbar__capture-count" aria-hidden="true">
+              {captureCount}
+            </span>
+          ) : null}
+        </Button>
         <IconButton
           label={`Theme: ${themeLabels[theme]}. Switch theme`}
           onClick={onCycleTheme}

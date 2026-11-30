@@ -7,13 +7,17 @@ License: GPL-3.0-only.
 ## Commands
 
 - `nvm use` — Node 22.23.2 (`.nvmrc`)
-- `npm install`
+- `npm ci`
 - `npm run dev` — Vite dev server
 - `npm run tauri dev` — desktop app in dev
 - `npm test` — Vitest
 - `npm run build` — typecheck + Vite build
+- `npm run tokens:check` — verify generated theme tokens
+- `npm run tauri:build` — desktop release bundle
 - `cargo test --manifest-path src-tauri/Cargo.toml`
 - `cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings`
+- `node scripts/verify-version.mjs 0.1.0` — check all version fields
+- `node scripts/fetch-aria2-windows.mjs --verify` — verify the Windows sidecar
 
 There is no web server port: CQF is a desktop app, so it has no dashboard entry.
 
@@ -27,6 +31,12 @@ There is no web server port: CQF is a desktop app, so it has no dashboard entry.
 ## State
 
 - `.ai-state` is git-ignored; one line describing where work last stopped.
+
+## Manual checks
+
+The agent shell has no `DISPLAY` or `WAYLAND_DISPLAY`, so GUI checks (tray,
+notifications, clipboard, theme rendering, setup screen) must be run by the user
+on a desktop session.
 
 ## Releases
 

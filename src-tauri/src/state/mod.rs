@@ -5,10 +5,17 @@ pub mod queue;
 pub mod settings;
 
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 
 use tauri::Manager;
 
+use crate::capture::watcher::WatcherHandle;
 use crate::error::AppResult;
+
+use self::capture::{CaptureRuntime, CaptureSession};
+use self::history::History;
+use self::queue::QueueState;
+use self::settings::{SettingsState, SettingsStore};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppPaths {
@@ -43,6 +50,32 @@ impl AppPaths {
         let paths = Self::new(data_dir);
         paths.ensure()?;
         Ok(paths)
+    }
+}
+
+pub struct AppState {
+    pub paths: AppPaths,
+    pub settings: SettingsState,
+    pub capture: Arc<CaptureRuntime>,
+    pub queue: Mutex<QueueState>,
+    pub history: Mutex<History>,
+    pub watcher: Mutex<Option<WatcherHandle>>,
+}
+
+impl AppState {
+    pub fn new(paths: AppPaths, settings_store: SettingsStore) -> Self {
+        let capture_session = CaptureSession::load(&paths.capture);
+        let queue = QueueState::load(&paths.queue);
+        let history = History::load(&paths.history);
+
+        Self {
+            settings: SettingsState::new(settings_store),
+            capture: Arc::new(CaptureRuntime::new(capture_session, paths.capture.clone())),
+            queue: Mutex::new(queue),
+            history: Mutex::new(history),
+            paths,
+            watcher: Mutex::new(None),
+        }
     }
 }
 

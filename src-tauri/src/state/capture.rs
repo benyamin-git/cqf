@@ -1,5 +1,7 @@
 use std::collections::HashSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -29,6 +31,41 @@ pub struct CaptureItem {
 #[serde(rename_all = "camelCase", default)]
 pub struct CaptureSession {
     pub items: Vec<CaptureItem>,
+}
+
+pub struct CaptureRuntime {
+    pub session: Mutex<CaptureSession>,
+    pub path: PathBuf,
+    pub armed: AtomicBool,
+}
+
+impl CaptureRuntime {
+    pub fn new(session: CaptureSession, path: PathBuf) -> Self {
+        Self {
+            session: Mutex::new(session),
+            path,
+            armed: AtomicBool::new(false),
+        }
+    }
+
+    pub fn snapshot(&self) -> CaptureSession {
+        self.session
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
+    }
+
+    pub fn set_armed(&self, armed: bool) {
+        self.armed.store(armed, Ordering::Relaxed);
+    }
+
+    pub fn is_armed(&self) -> bool {
+        self.armed.load(Ordering::Relaxed)
+    }
+
+    pub fn save(&self) -> AppResult<()> {
+        self.snapshot().save(&self.path)
+    }
 }
 
 impl CaptureSession {

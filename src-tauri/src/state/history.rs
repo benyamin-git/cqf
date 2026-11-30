@@ -36,6 +36,11 @@ pub struct History {
 
 impl History {
     pub fn push(&mut self, item: HistoryItem) {
+        if let Some(existing) = self.items.iter_mut().find(|existing| existing.id == item.id) {
+            *existing = item;
+            return;
+        }
+
         self.items.push(item);
         if self.items.len() > HISTORY_CAP {
             let excess = self.items.len() - HISTORY_CAP;
@@ -97,6 +102,21 @@ mod tests {
         assert_eq!(history.items.len(), HISTORY_CAP);
         assert!(!history.contains("gid-0"));
         assert!(history.contains("gid-100"));
+    }
+
+    #[test]
+    fn updates_an_existing_gid_instead_of_duplicating_it() {
+        let mut history = History::default();
+        history.push(item(1));
+
+        let mut replacement = item(1);
+        replacement.status = HistoryStatus::Error;
+        replacement.error = Some("disk full".into());
+        history.push(replacement);
+
+        assert_eq!(history.items.len(), 1);
+        assert_eq!(history.items[0].status, HistoryStatus::Error);
+        assert_eq!(history.items[0].error.as_deref(), Some("disk full"));
     }
 
     #[test]

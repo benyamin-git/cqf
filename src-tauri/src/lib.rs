@@ -16,6 +16,14 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::engine::engine_status,
             commands::engine::engine_restart,
+            commands::queue::queue_snapshot,
+            commands::queue::queue_pause,
+            commands::queue::queue_resume,
+            commands::queue::queue_cancel,
+            commands::queue::queue_pause_all,
+            commands::queue::queue_resume_all,
+            commands::queue::queue_retry,
+            commands::queue::queue_clear_completed,
         ])
         .setup(|app| {
             let paths = AppPaths::from_app(app.handle())?;
@@ -30,6 +38,7 @@ pub fn run() {
             tauri::async_runtime::spawn(async move {
                 crate::commands::engine::start_engine(handle).await;
             });
+            crate::commands::queue::spawn_queue_poller(app.handle().clone());
 
             Ok(())
         })

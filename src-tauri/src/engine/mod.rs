@@ -1,4 +1,5 @@
 pub mod options;
+pub mod reconcile;
 pub mod rpc;
 pub mod supervisor;
 pub mod types;

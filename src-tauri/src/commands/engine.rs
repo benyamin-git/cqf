@@ -1,8 +1,8 @@
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::engine::supervisor::{
-    EngineStartError, EngineStatus, EngineSupervisor,
-};
+use crate::engine::reconcile::reconcile_paused;
+use crate::engine::rpc::RpcClient;
+use crate::engine::supervisor::{EngineStartError, EngineStatus, EngineSupervisor};
 use crate::state::AppState;
 
 pub async fn start_engine(app: AppHandle) -> EngineStatus {
@@ -17,9 +17,11 @@ pub async fn start_engine(app: AppHandle) -> EngineStatus {
     let status = match EngineSupervisor::start(&app, &settings, &paths).await {
         Ok(supervisor) => {
             let status = supervisor.status();
+            let client = supervisor.client();
             if let Ok(mut engine) = app.state::<AppState>().engine.lock() {
                 *engine = Some(supervisor);
             }
+            reconcile_paused_urls(&app, &client).await;
             status
         }
         Err(EngineStartError::Missing) => EngineStatus::missing(),
@@ -40,6 +42,30 @@ pub async fn stop_engine(app: &AppHandle) {
 
     if let Some(mut supervisor) = supervisor {
         supervisor.shutdown().await;
+    }
+}
+
+async fn reconcile_paused_urls(app: &AppHandle, client: &RpcClient) {
+    let paused = app
+        .state::<AppState>()
+        .queue
+        .lock()
+        .map(|queue| queue.paused_urls.clone())
+        .unwrap_or_default();
+    if paused.is_empty() {
+        return;
+    }
+
+    let mut statuses = match client.tell_active().await {
+        Ok(statuses) => statuses,
+        Err(_) => return,
+    };
+    if let Ok(waiting) = client.tell_waiting(0, 1000).await {
+        statuses.extend(waiting);
+    }
+
+    for gid in reconcile_paused(&paused, &statuses) {
+        let _ = client.pause(&gid).await;
     }
 }
 

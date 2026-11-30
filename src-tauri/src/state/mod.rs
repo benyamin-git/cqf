@@ -1,4 +1,7 @@
 pub mod atomic;
+pub mod capture;
+pub mod history;
+pub mod queue;
 pub mod settings;
 
 use std::path::PathBuf;

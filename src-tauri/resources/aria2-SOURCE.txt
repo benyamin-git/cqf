@@ -1,0 +1,13 @@
+CQF downloads and drives aria2.
+
+The Windows build bundles aria2c.exe from the official aria2 1.37.0 release:
+https://github.com/aria2/aria2/releases/tag/release-1.37.0
+
+aria2 is free software distributed under the GNU General Public License
+version 2. The license text ships next to this notice as aria2-COPYING.txt.
+
+Source code for aria2 is available at:
+https://github.com/aria2/aria2
+
+CQF itself is licensed under GPL-3.0-only; see the LICENSE file at the
+repository root.

@@ -1,8 +1,10 @@
+import { Button } from "../components/Button";
 import { EmptyState } from "../components/EmptyState";
 import { AppearanceSection } from "../feature/settings/AppearanceSection";
 import { DownloadsSection } from "../feature/settings/DownloadsSection";
 import { EngineSection } from "../feature/settings/EngineSection";
 import { useSettings } from "../feature/settings/useSettings";
+import { api } from "../lib/api";
 import type { Accent, Theme } from "../lib/types";
 
 interface SettingsViewProps {
@@ -77,6 +79,39 @@ export function SettingsView({
             onPickFolder={controller.pickFolder}
           />
           <EngineSection />
+          <article className="card settings-section" aria-labelledby="about-heading">
+            <h2 id="about-heading">About</h2>
+            <div className="settings-section__body">
+              <dl className="settings-facts">
+                <div>
+                  <dt>Version</dt>
+                  <dd>CQF 0.1.0</dd>
+                </div>
+                <div>
+                  <dt>License</dt>
+                  <dd>GPL-3.0-only</dd>
+                </div>
+                <div>
+                  <dt>Engine</dt>
+                  <dd>aria2</dd>
+                </div>
+              </dl>
+              <p className="settings-version">
+                CQF is a clipboard-first download manager. Downloads are handled
+                by aria2, which is distributed under GPLv2.
+              </p>
+              <div className="settings-section__actions">
+                <Button
+                  variant="text"
+                  onClick={() => {
+                    void api.openExternalUrl("https://github.com/aria2/aria2");
+                  }}
+                >
+                  aria2 source
+                </Button>
+              </div>
+            </div>
+          </article>
           <article className="card settings-section" aria-labelledby="updates-heading">
             <h2 id="updates-heading">Updates</h2>
             <div className="settings-section__body">

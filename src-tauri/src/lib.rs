@@ -1,4 +1,5 @@
 pub mod capture;
+pub mod commands;
 pub mod engine;
 pub mod error;
 pub mod state;
@@ -9,8 +10,13 @@ use crate::state::settings::{fallback_download_dir, SettingsStore};
 use crate::state::{AppPaths, AppState};
 
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_shell::init())
+        .invoke_handler(tauri::generate_handler![
+            commands::engine::engine_status,
+            commands::engine::engine_restart,
+        ])
         .setup(|app| {
             let paths = AppPaths::from_app(app.handle())?;
             let download_dir = app
@@ -19,8 +25,33 @@ pub fn run() {
                 .unwrap_or_else(|_| fallback_download_dir());
             let store = SettingsStore::new(paths.settings.clone(), download_dir);
             app.manage(AppState::new(paths, store));
+
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                crate::commands::engine::start_engine(handle).await;
+            });
+
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running CQF");
+        .build(tauri::generate_context!())
+        .expect("error while building CQF");
+
+    app.run(|app_handle, event| {
+        if let tauri::RunEvent::ExitRequested { .. } = event {
+            let state = app_handle.state::<AppState>();
+            if let Ok(mut watcher) = state.watcher.lock() {
+                if let Some(handle) = watcher.take() {
+                    handle.stop();
+                }
+            }
+            let engine = state
+                .engine
+                .lock()
+                .ok()
+                .and_then(|mut engine| engine.take());
+            if let Some(mut engine) = engine {
+                engine.shutdown_blocking();
+            }
+        }
+    });
 }

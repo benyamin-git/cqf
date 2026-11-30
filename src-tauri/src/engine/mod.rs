@@ -1,11 +1,13 @@
 pub mod options;
 pub mod rpc;
+pub mod supervisor;
 pub mod types;
 
 use thiserror::Error;
 
 pub use options::{build_add_options, build_global_options};
 pub use rpc::RpcClient;
+pub use supervisor::{EngineStartError, EngineState, EngineStatus, EngineSupervisor};
 pub use types::{DownloadStatus, FileInfo, Gid, GlobalStat, UriInfo};
 
 #[derive(Debug, Error)]

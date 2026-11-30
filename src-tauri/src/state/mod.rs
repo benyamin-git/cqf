@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
 use crate::capture::watcher::WatcherHandle;
+use crate::engine::supervisor::{EngineStatus, EngineSupervisor};
 use crate::error::AppResult;
 
 use self::capture::{CaptureRuntime, CaptureSession};
@@ -60,6 +61,8 @@ pub struct AppState {
     pub queue: Mutex<QueueState>,
     pub history: Mutex<History>,
     pub watcher: Mutex<Option<WatcherHandle>>,
+    pub engine: Mutex<Option<EngineSupervisor>>,
+    pub engine_status: Mutex<EngineStatus>,
 }
 
 impl AppState {
@@ -75,6 +78,8 @@ impl AppState {
             history: Mutex::new(history),
             paths,
             watcher: Mutex::new(None),
+            engine: Mutex::new(None),
+            engine_status: Mutex::new(EngineStatus::starting()),
         }
     }
 }

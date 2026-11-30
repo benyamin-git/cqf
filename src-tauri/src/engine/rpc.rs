@@ -23,6 +23,7 @@ struct RpcResponse {
     error: Option<RpcErrorBody>,
 }
 
+#[derive(Clone)]
 pub struct RpcClient {
     http: Client,
     endpoint: String,

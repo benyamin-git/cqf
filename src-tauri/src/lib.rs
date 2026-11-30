@@ -4,6 +4,7 @@ pub mod engine;
 pub mod error;
 pub mod state;
 pub mod tray;
+pub mod updater;
 
 use tauri::Manager;
 
@@ -16,6 +17,7 @@ pub fn run() {
             crate::tray::show_main(app);
         }))
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
@@ -62,6 +64,11 @@ pub fn run() {
             });
             crate::commands::queue::spawn_queue_poller(app.handle().clone());
             crate::tray::setup(app)?;
+            let updater = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+                crate::updater::check_on_launch(&updater).await;
+            });
 
             Ok(())
         })

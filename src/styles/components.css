@@ -935,3 +935,33 @@
 .settings-section__actions {
   gap: 8px;
 }
+
+.update-chip {
+  height: 28px;
+  padding-inline: 10px;
+  border: 1px solid var(--color-primary);
+  border-radius: 999px;
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.update-chip:hover {
+  background: color-mix(
+    in srgb,
+    var(--color-primary-container) 78%,
+    var(--color-primary)
+  );
+}
+
+.update-notes {
+  margin: 0 0 16px;
+  color: color-mix(in srgb, var(--color-on-surface) 78%, transparent);
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}

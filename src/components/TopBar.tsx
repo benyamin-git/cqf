@@ -13,6 +13,8 @@ interface TopBarProps {
   captureArmed: boolean;
   captureCount: number;
   onToggleCapture: () => void;
+  updateVersion?: string;
+  onUpdateClick?: () => void;
 }
 
 const themeLabels: Record<Theme, string> = {
@@ -31,6 +33,8 @@ export function TopBar({
   captureArmed,
   captureCount,
   onToggleCapture,
+  updateVersion,
+  onUpdateClick,
 }: TopBarProps) {
   const themeIcon =
     theme === "light" ? (
@@ -58,6 +62,11 @@ export function TopBar({
         ))}
       </nav>
       <div className="topbar__actions">
+        {updateVersion && onUpdateClick ? (
+          <button type="button" className="update-chip" onClick={onUpdateClick}>
+            Update v{updateVersion}
+          </button>
+        ) : null}
         <Button
           variant={captureArmed ? "filled" : "text"}
           className="topbar__capture"

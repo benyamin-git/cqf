@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { Button } from "./components/Button";
+import { Dialog } from "./components/Dialog";
 import { TopBar } from "./components/TopBar";
 import { listen } from "@tauri-apps/api/event";
 import { BatchSheet } from "./feature/capture/BatchSheet";
 import { useCapture } from "./feature/capture/useCapture";
 import { api } from "./lib/api";
 import { ACCENTS, THEMES, applyTheme, initialTheme } from "./lib/theme";
-import type { Accent, EngineStatus, Theme, View } from "./lib/types";
+import type { Accent, EngineStatus, Theme, UpdateInfo, View } from "./lib/types";
 import { CaptureView } from "./views/CaptureView";
 import { EngineSetup } from "./views/EngineSetup";
 import { QueueView } from "./views/QueueView";
@@ -36,6 +38,10 @@ export default function App() {
   const settingsReady = useRef(false);
   const [batchOpen, setBatchOpen] = useState(false);
   const [engine, setEngine] = useState<EngineStatus | null>(null);
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
+  const [updateOpen, setUpdateOpen] = useState(false);
+  const [installing, setInstalling] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
 
   useEffect(() => {
     applyTheme(theme, accent);
@@ -94,6 +100,23 @@ export default function App() {
       .catch(() => undefined);
     void listen<EngineStatus>("engine://status", (event) => {
       if (active) setEngine(event.payload);
+    })
+      .then((stop) => {
+        if (active) unlisten = stop;
+        else stop();
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    let unlisten: (() => void) | undefined;
+    void listen<UpdateInfo>("update://available", (event) => {
+      if (active) setUpdate(event.payload);
     })
       .then((stop) => {
         if (active) unlisten = stop;
@@ -166,8 +189,61 @@ export default function App() {
         onToggleCapture={() => {
           void toggleCapture();
         }}
+        updateVersion={update?.version}
+        onUpdateClick={() => {
+          setUpdateOpen(true);
+          setUpdateError(null);
+        }}
       />
       <main className="app__content">{views[view]}</main>
+      <Dialog
+        open={updateOpen}
+        onClose={() => {
+          if (!installing) setUpdateOpen(false);
+        }}
+        title={update ? `Update v${update.version}` : "Update"}
+        actions={
+          <>
+            <Button
+              variant="text"
+              onClick={() => setUpdateOpen(false)}
+              disabled={installing}
+            >
+              Later
+            </Button>
+            <Button
+              onClick={() => {
+                setInstalling(true);
+                setUpdateError(null);
+                void api
+                  .installUpdate()
+                  .catch((reason: unknown) => {
+                    setUpdateError(
+                      typeof reason === "string"
+                        ? reason
+                        : "The update could not be installed.",
+                    );
+                  })
+                  .finally(() => setInstalling(false));
+              }}
+              disabled={installing}
+            >
+              {installing ? "Installing…" : "Install"}
+            </Button>
+          </>
+        }
+      >
+        <p className="update-notes">
+          {update?.notes?.trim()
+            ? update.notes
+            : "No release notes were provided for this update."}
+        </p>
+        {updateError ? (
+          <p className="form-error" role="alert">
+            {updateError}
+          </p>
+        ) : null}
+      </Dialog>
       <BatchSheet
         open={batchOpen}
         itemCount={capture.state.items.length}

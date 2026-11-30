@@ -41,5 +41,13 @@
       "resources/aria2-COPYING.txt",
       "resources/aria2-SOURCE.txt"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/benyamin-git/cqf/releases/latest/download/latest.json"
+      ],
+      "pubkey": ""
+    }
   }
 }

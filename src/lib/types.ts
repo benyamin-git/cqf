@@ -81,3 +81,8 @@ export interface BatchPayload extends BatchDefaults {
   downloadDir: string;
   saveAsDefaults: boolean;
 }
+
+export interface UpdateInfo {
+  version: string;
+  notes: string | null;
+}

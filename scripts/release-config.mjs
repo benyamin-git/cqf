@@ -18,6 +18,9 @@ const config = {
   },
   plugins: {
     updater: {
+      endpoints: [
+        "https://github.com/benyamin-git/cqf/releases/latest/download/latest.json",
+      ],
       pubkey,
     },
   },

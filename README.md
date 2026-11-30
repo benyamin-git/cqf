@@ -158,6 +158,27 @@ git push origin v0.1.0
 The release workflow builds the Linux AppImage and deb packages and the Windows
 installer, then creates a draft GitHub release.
 
+### Signed updates
+
+Updater artifacts are enabled only when `CQF_UPDATER_PUBKEY` is set as a
+repository variable. Generate a key once and store it outside the repository:
+
+```sh
+npm run tauri signer generate -w ~/.cqf/cqf.key
+```
+
+Add the private key and its password as repository secrets, and the public key
+as a repository variable:
+
+```sh
+gh secret set TAURI_SIGNING_PRIVATE_KEY < ~/.cqf/cqf.key
+gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+gh variable set CQF_UPDATER_PUBKEY --body "<pubkey>"
+```
+
+Without `CQF_UPDATER_PUBKEY`, release builds skip updater artifacts and the
+in-app update check stays disabled.
+
 ## License
 
 CQF is licensed under GPL-3.0-only. See [LICENSE](LICENSE).

@@ -31,6 +31,7 @@ export const api = {
   engineRestart: () => invoke<EngineStatus>("engine_restart"),
   enginePickPath: () => invoke<string | null>("engine_pick_path"),
   engineSetPath: (path: string) => invoke<EngineStatus>("engine_set_path", { path }),
+  installUpdate: () => invoke<void>("install_update"),
   queueSnapshot: () => invoke<QueueSnapshot>("queue_snapshot"),
   queuePause: (gid: string) => invoke<void>("queue_pause", { gid }),
   queueResume: (gid: string) => invoke<void>("queue_resume", { gid }),

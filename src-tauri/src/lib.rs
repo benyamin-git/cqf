@@ -3,6 +3,7 @@ pub mod commands;
 pub mod engine;
 pub mod error;
 pub mod state;
+pub mod tray;
 
 use tauri::Manager;
 
@@ -11,6 +12,10 @@ use crate::state::{AppPaths, AppState};
 
 pub fn run() {
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            crate::tray::show_main(app);
+        }))
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
@@ -54,8 +59,15 @@ pub fn run() {
                 crate::commands::engine::start_engine(handle).await;
             });
             crate::commands::queue::spawn_queue_poller(app.handle().clone());
+            crate::tray::setup(app)?;
 
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.hide();
+            }
         })
         .build(tauri::generate_context!())
         .expect("error while building CQF");
@@ -63,6 +75,8 @@ pub fn run() {
     app.run(|app_handle, event| {
         if let tauri::RunEvent::ExitRequested { .. } = event {
             let state = app_handle.state::<AppState>();
+            let session = state.capture.snapshot();
+            let _ = session.save(&state.paths.capture);
             if let Ok(mut watcher) = state.watcher.lock() {
                 if let Some(handle) = watcher.take() {
                     handle.stop();

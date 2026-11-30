@@ -298,6 +298,7 @@ pub async fn start_batch(
             .lock()
             .map_err(|_| "queue state is unavailable".to_string())?;
         queue.active_batch = Some(Uuid::new_v4().to_string());
+        queue.batch_started_at = Some(now_ms());
         queue.save(&state.paths.queue).map_err(|error| error.to_string())?;
     }
 
@@ -484,22 +485,39 @@ pub fn spawn_queue_poller(app: AppHandle) {
         loop {
             ticker.tick().await;
             let snapshot = compute_snapshot(&app).await;
-            let mut finished_batch = false;
+            let mut notification = None;
 
             if let Ok(mut queue) = app.state::<AppState>().queue.lock() {
                 if queue.active_batch.is_some()
                     && snapshot.active.is_empty()
                     && snapshot.waiting.is_empty()
                 {
+                    let started = queue.batch_started_at.unwrap_or(0);
+                    let succeeded = snapshot
+                        .completed
+                        .iter()
+                        .filter(|item| {
+                            item.status == HistoryStatus::Complete && item.finished_at >= started
+                        })
+                        .count();
+                    let failed = snapshot
+                        .completed
+                        .iter()
+                        .filter(|item| {
+                            item.status == HistoryStatus::Error && item.finished_at >= started
+                        })
+                        .count();
                     queue.active_batch = None;
+                    queue.batch_started_at = None;
                     let paths = app.state::<AppState>().paths.clone();
                     let _ = queue.save(&paths.queue);
-                    finished_batch = true;
+                    notification = crate::tray::batch_notification(succeeded, failed);
                 }
             }
 
-            if finished_batch {
-                tracing::info!("batch finished");
+            if let Some(body) = notification {
+                crate::tray::notify_batch(&app, &body);
+                tracing::info!(%body, "batch finished");
             }
 
             let _ = app.emit("queue://changed", snapshot);

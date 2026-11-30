@@ -12,6 +12,7 @@ use super::atomic::write_atomic;
 pub struct QueueState {
     pub paused_urls: HashSet<String>,
     pub active_batch: Option<String>,
+    pub batch_started_at: Option<u64>,
 }
 
 impl QueueState {

@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_opener::OpenerExt;
 use uuid::Uuid;
 
 use crate::capture::normalize_http_url;
@@ -784,4 +785,26 @@ mod tests {
     }
 
 
+}
+
+#[tauri::command]
+pub fn open_download_path(
+    app: AppHandle,
+    path: String,
+    reveal: bool,
+) -> Result<(), String> {
+    let path = PathBuf::from(path);
+    if !path.exists() {
+        return Err("that file or folder no longer exists".into());
+    }
+
+    if reveal {
+        app.opener()
+            .reveal_item_in_dir(&path)
+            .map_err(|error| error.to_string())
+    } else {
+        app.opener()
+            .open_path(path.display().to_string(), None::<&str>)
+            .map_err(|error| error.to_string())
+    }
 }

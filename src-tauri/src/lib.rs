@@ -38,6 +38,7 @@ pub fn run() {
             commands::queue::queue_resume_all,
             commands::queue::queue_retry,
             commands::queue::queue_clear_completed,
+            commands::queue::open_download_path,
         ])
         .setup(|app| {
             let paths = AppPaths::from_app(app.handle())?;

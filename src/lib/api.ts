@@ -1,5 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { BatchPayload, CaptureState, EngineStatus, Settings } from "./types";
+import type {
+  BatchPayload,
+  CaptureState,
+  EngineStatus,
+  QueueSnapshot,
+  Settings,
+} from "./types";
 
 export const api = {
   captureArm: () => invoke<CaptureState>("capture_arm"),
@@ -23,4 +29,14 @@ export const api = {
     invoke<string | null>("pick_download_folder"),
   engineStatus: () => invoke<EngineStatus>("engine_status"),
   engineRestart: () => invoke<EngineStatus>("engine_restart"),
+  queueSnapshot: () => invoke<QueueSnapshot>("queue_snapshot"),
+  queuePause: (gid: string) => invoke<void>("queue_pause", { gid }),
+  queueResume: (gid: string) => invoke<void>("queue_resume", { gid }),
+  queueCancel: (gid: string) => invoke<void>("queue_cancel", { gid }),
+  queuePauseAll: () => invoke<void>("queue_pause_all"),
+  queueResumeAll: () => invoke<void>("queue_resume_all"),
+  queueRetry: (id: string) => invoke<void>("queue_retry", { id }),
+  queueClearCompleted: () => invoke<void>("queue_clear_completed"),
+  openDownloadPath: (path: string, reveal: boolean) =>
+    invoke<void>("open_download_path", { path, reveal }),
 };

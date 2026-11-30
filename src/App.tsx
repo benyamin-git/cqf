@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { TopBar } from "./components/TopBar";
+import { BatchSheet } from "./feature/capture/BatchSheet";
 import { useCapture } from "./feature/capture/useCapture";
+import { api } from "./lib/api";
 import { ACCENTS, THEMES, applyTheme, initialTheme } from "./lib/theme";
 import type { Accent, Theme, View } from "./lib/types";
 import { CaptureView } from "./views/CaptureView";
@@ -25,9 +27,57 @@ export default function App() {
   const [view, setView] = useState<View>("queue");
   const capture = useCapture();
   const restoredCapture = useRef(false);
+  const hadStoredAppearance = useRef(
+    localStorage.getItem("cqf.theme") !== null ||
+      localStorage.getItem("cqf.accent") !== null,
+  );
+  const settingsReady = useRef(false);
+  const [batchOpen, setBatchOpen] = useState(false);
 
   useEffect(() => {
     applyTheme(theme, accent);
+  }, [theme, accent]);
+
+  useEffect(() => {
+    let active = true;
+    void api
+      .settingsGet()
+      .then((settings) => {
+        if (!active) return;
+        settingsReady.current = true;
+        if (hadStoredAppearance.current) {
+          setTheme(settings.theme);
+          setAccent(settings.accent);
+        } else {
+          void api
+            .settingsUpdate({
+              ...settings,
+              theme: initial.theme,
+              accent: initial.accent,
+            })
+            .catch(() => undefined);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [initial]);
+
+  useEffect(() => {
+    if (!settingsReady.current) return;
+    let active = true;
+    void api
+      .settingsGet()
+      .then((settings) => {
+        if (active) {
+          return api.settingsUpdate({ ...settings, theme, accent });
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
   }, [theme, accent]);
 
   useEffect(() => {
@@ -60,9 +110,16 @@ export default function App() {
   const views: Record<View, ReactNode> = {
     queue: <QueueView />,
     capture: (
-      <CaptureView capture={capture} onAccept={() => undefined} />
+      <CaptureView capture={capture} onAccept={() => setBatchOpen(true)} />
     ),
-    settings: <SettingsView />,
+    settings: (
+      <SettingsView
+        theme={theme}
+        accent={accent}
+        onThemeChange={setTheme}
+        onAccentChange={setAccent}
+      />
+    ),
   };
 
   return (
@@ -81,6 +138,16 @@ export default function App() {
         }}
       />
       <main className="app__content">{views[view]}</main>
+      <BatchSheet
+        open={batchOpen}
+        itemCount={capture.state.items.length}
+        onClose={() => setBatchOpen(false)}
+        onDone={() => {
+          setBatchOpen(false);
+          setView("queue");
+          void capture.refresh();
+        }}
+      />
     </div>
   );
 }

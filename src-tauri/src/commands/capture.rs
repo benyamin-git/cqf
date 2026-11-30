@@ -5,6 +5,7 @@ use tauri_plugin_opener::OpenerExt;
 use crate::capture::extract_http_urls;
 use crate::capture::normalize_http_url;
 use crate::capture::watcher::CaptureWatcher;
+use crate::commands::queue::{start_batch, BatchPayload};
 use crate::state::capture::{CaptureSession, CaptureSource};
 use crate::state::AppState;
 
@@ -171,4 +172,35 @@ pub fn open_external_url(app: AppHandle, url: String) -> Result<(), String> {
     app.opener()
         .open_url(normalized, None::<&str>)
         .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn capture_accept(app: AppHandle, payload: BatchPayload) -> Result<(), String> {
+    let items = app.state::<AppState>().capture.snapshot().items;
+    start_batch(&app, &items, &payload).await?;
+
+    {
+        let state = app.state::<AppState>();
+        let mut settings = state.settings.get();
+        if payload.apply_defaults(&mut settings) {
+            state
+                .settings
+                .update(settings)
+                .map_err(|error| error.to_string())?;
+        }
+    }
+
+    let session = {
+        let state = app.state::<AppState>();
+        let mut session = state
+            .capture
+            .session
+            .lock()
+            .map_err(|_| "capture list is unavailable".to_string())?;
+        session.clear();
+        session.clone()
+    };
+
+    save_and_emit(&app, &session)?;
+    Ok(())
 }

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { BatchPayload, CaptureState, Settings } from "./types";
+import type { BatchPayload, CaptureState, EngineStatus, Settings } from "./types";
 
 export const api = {
   captureArm: () => invoke<CaptureState>("capture_arm"),
@@ -19,4 +19,8 @@ export const api = {
   settingsGet: () => invoke<Settings>("settings_get"),
   settingsUpdate: (settings: Settings) =>
     invoke<Settings>("settings_update", { settings }),
+  pickDownloadFolder: () =>
+    invoke<string | null>("pick_download_folder"),
+  engineStatus: () => invoke<EngineStatus>("engine_status"),
+  engineRestart: () => invoke<EngineStatus>("engine_restart"),
 };

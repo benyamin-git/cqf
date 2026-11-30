@@ -1,23 +1,98 @@
-export function SettingsView() {
+import { EmptyState } from "../components/EmptyState";
+import { AppearanceSection } from "../feature/settings/AppearanceSection";
+import { DownloadsSection } from "../feature/settings/DownloadsSection";
+import { EngineSection } from "../feature/settings/EngineSection";
+import { useSettings } from "../feature/settings/useSettings";
+import type { Accent, Theme } from "../lib/types";
+
+interface SettingsViewProps {
+  theme: Theme;
+  accent: Accent;
+  onThemeChange: (theme: Theme) => void;
+  onAccentChange: (accent: Accent) => void;
+}
+
+export function SettingsView({
+  theme,
+  accent,
+  onThemeChange,
+  onAccentChange,
+}: SettingsViewProps) {
+  const controller = useSettings();
+  const settings = controller.settings;
+
+  const changeTheme = async (next: Theme) => {
+    onThemeChange(next);
+    if (settings) {
+      await controller.update({ ...settings, theme: next }).catch(() => undefined);
+    }
+  };
+
+  const changeAccent = async (next: Accent) => {
+    onAccentChange(next);
+    if (settings) {
+      await controller.update({ ...settings, accent: next }).catch(() => undefined);
+    }
+  };
+
+  const toggleUpdates = async (enabled: boolean) => {
+    if (!settings) return;
+    await controller
+      .update({ ...settings, updatesEnabled: enabled })
+      .catch(() => undefined);
+  };
+
   return (
     <section className="view" aria-labelledby="settings-heading">
       <header className="view__header">
-        <h1 id="settings-heading">Settings</h1>
+        <div>
+          <h1 id="settings-heading">Settings</h1>
+          <p className="view__subtle">
+            Appearance, download defaults, and the aria2 engine.
+          </p>
+        </div>
       </header>
-      <div className="settings-grid">
-        <article className="card">
-          <h2>Appearance</h2>
-          <p>Switch theme and accent from the top bar.</p>
-        </article>
-        <article className="card">
-          <h2>Downloads</h2>
-          <p>Folder, connections, concurrency, and speed defaults.</p>
-        </article>
-        <article className="card">
-          <h2>Engine</h2>
-          <p>aria2 status and path.</p>
-        </article>
-      </div>
+
+      {controller.error ? (
+        <p className="form-error" role="alert">
+          {controller.error}
+        </p>
+      ) : null}
+
+      {!settings ? (
+        <EmptyState title="Loading settings" description="Reading your saved preferences." />
+      ) : (
+        <div className="settings-grid">
+          <AppearanceSection
+            theme={theme}
+            accent={accent}
+            onThemeChange={(next) => void changeTheme(next)}
+            onAccentChange={(next) => void changeAccent(next)}
+          />
+          <DownloadsSection
+            settings={settings}
+            onSave={async (next) => {
+              await controller.update(next);
+            }}
+            onPickFolder={controller.pickFolder}
+          />
+          <EngineSection />
+          <article className="card settings-section" aria-labelledby="updates-heading">
+            <h2 id="updates-heading">Updates</h2>
+            <div className="settings-section__body">
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={settings.updatesEnabled}
+                  onChange={(event) => void toggleUpdates(event.target.checked)}
+                />
+                Check for updates automatically
+              </label>
+              <p className="settings-version">CQF v0.1.0</p>
+            </div>
+          </article>
+        </div>
+      )}
     </section>
   );
 }

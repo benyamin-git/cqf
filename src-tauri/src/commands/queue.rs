@@ -14,7 +14,7 @@ use crate::engine::types::DownloadStatus;
 use crate::engine::EngineError;
 use crate::state::capture::CaptureItem;
 use crate::state::history::{History, HistoryItem, HistoryStatus};
-use crate::state::settings::BatchDefaults;
+use crate::state::settings::{BatchDefaults, Settings};
 use crate::state::AppState;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -34,6 +34,14 @@ impl BatchPayload {
             concurrent_downloads: self.concurrent_downloads,
             speed_limit_bytes_per_sec: self.speed_limit_bytes_per_sec,
         }
+    }
+
+    pub fn apply_defaults(&self, settings: &mut Settings) -> bool {
+        if !self.save_as_defaults {
+            return false;
+        }
+        settings.defaults = self.defaults();
+        true
     }
 }
 
@@ -630,6 +638,29 @@ mod tests {
             "uris": [{"uri": url, "status": "used"}]
         }))
         .unwrap()
+    }
+
+    #[test]
+    fn save_as_defaults_updates_only_when_checked() {
+        let mut settings = Settings::default_for("/tmp".into());
+        let unchecked = BatchPayload {
+            connections_per_download: 8,
+            concurrent_downloads: 2,
+            speed_limit_bytes_per_sec: 5 * 1024 * 1024,
+            download_dir: "/tmp".into(),
+            save_as_defaults: false,
+        };
+        assert!(!unchecked.apply_defaults(&mut settings));
+        assert_eq!(settings.defaults, BatchDefaults::default());
+
+        let checked = BatchPayload {
+            save_as_defaults: true,
+            ..unchecked
+        };
+        assert!(checked.apply_defaults(&mut settings));
+        assert_eq!(settings.defaults.connections_per_download, 8);
+        assert_eq!(settings.defaults.concurrent_downloads, 2);
+        assert_eq!(settings.defaults.speed_limit_bytes_per_sec, 5 * 1024 * 1024);
     }
 
     #[test]

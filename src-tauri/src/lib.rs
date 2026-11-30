@@ -12,6 +12,7 @@ use crate::state::{AppPaths, AppState};
 pub fn run() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_shell::init())
         .invoke_handler(tauri::generate_handler![
@@ -23,6 +24,10 @@ pub fn run() {
             commands::capture::capture_remove,
             commands::capture::capture_clear,
             commands::capture::open_external_url,
+            commands::capture::capture_accept,
+            commands::settings::settings_get,
+            commands::settings::settings_update,
+            commands::settings::pick_download_folder,
             commands::engine::engine_status,
             commands::engine::engine_restart,
             commands::queue::queue_snapshot,

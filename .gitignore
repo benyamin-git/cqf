@@ -9,3 +9,4 @@ src-tauri/binaries/*
 *.log
 .env
 .DS_Store
+src-tauri/tauri.release.conf.json

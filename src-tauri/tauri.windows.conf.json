@@ -1,5 +1,10 @@
 {
   "bundle": {
-    "externalBin": ["binaries/aria2c"]
+    "externalBin": [
+      "binaries/aria2c"
+    ],
+    "targets": [
+      "nsis"
+    ]
   }
 }

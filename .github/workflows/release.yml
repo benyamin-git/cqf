@@ -1,0 +1,119 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x86_64
+            os: ubuntu-22.04
+          - platform: windows-x64
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - run: npm ci
+
+      - name: Verify version
+        shell: bash
+        run: node scripts/verify-version.mjs "${GITHUB_REF_NAME#v}"
+
+      - name: Fetch Windows aria2
+        if: matrix.os == 'windows-latest'
+        run: node scripts/fetch-aria2-windows.mjs --verify
+
+      - name: Prepare updater config
+        shell: bash
+        run: |
+          node scripts/release-config.mjs
+          if [ -n "${CQF_UPDATER_PUBKEY}" ]; then
+            echo "TAURI_CONFIG=--config src-tauri/tauri.release.conf.json" >> "$GITHUB_ENV"
+          else
+            echo "TAURI_CONFIG=" >> "$GITHUB_ENV"
+          fi
+        env:
+          CQF_UPDATER_PUBKEY: ${{ vars.CQF_UPDATER_PUBKEY }}
+
+      - run: npm test
+
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build bundles
+        shell: bash
+        run: npm run tauri -- build $TAURI_CONFIG
+
+      - name: Collect Linux artifacts
+        if: matrix.os == 'ubuntu-22.04'
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          cp src-tauri/target/release/bundle/appimage/*.AppImage \
+            "artifacts/CQF-${GITHUB_REF_NAME}-linux-x86_64.AppImage"
+          cp src-tauri/target/release/bundle/deb/*.deb \
+            "artifacts/CQF-${GITHUB_REF_NAME}-linux-amd64.deb"
+
+      - name: Collect Windows artifacts
+        if: matrix.os == 'windows-latest'
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          cp src-tauri/target/release/bundle/nsis/*-setup.exe \
+            "artifacts/CQF-${GITHUB_REF_NAME}-windows-x64-setup.exe"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cqf-${{ matrix.platform }}
+          path: artifacts/*
+
+  release:
+    name: Draft release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create or update draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" --draft --generate-notes dist/*
+          fi

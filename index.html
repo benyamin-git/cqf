@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CQF</title>
+    <script>
+      (() => {
+        const themes = ["light", "dark", "oled"];
+        const accents = ["blue", "teal", "green", "orange", "rose", "violet"];
+        let theme = localStorage.getItem("cqf.theme");
+        let accent = localStorage.getItem("cqf.accent");
+        if (!themes.includes(theme)) {
+          theme = matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        }
+        if (!accents.includes(accent)) accent = "blue";
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.dataset.accent = accent;
+        document.documentElement.style.colorScheme =
+          theme === "light" ? "light" : "dark";
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,7 +1,10 @@
 node_modules/
 dist/
 src-tauri/target/
-src-tauri/binaries/*.exe
+src-tauri/gen/
+src-tauri/binaries/*
+!src-tauri/binaries/.gitkeep
+.superpowers/
 .ai-state
 *.log
 .env

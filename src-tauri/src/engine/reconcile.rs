@@ -13,10 +13,7 @@ pub fn status_url(status: &DownloadStatus) -> String {
         .unwrap_or_default()
 }
 
-pub fn reconcile_paused(
-    paused_urls: &HashSet<String>,
-    snapshot: &[DownloadStatus],
-) -> Vec<String> {
+pub fn reconcile_paused(paused_urls: &HashSet<String>, snapshot: &[DownloadStatus]) -> Vec<String> {
     let mut gids = Vec::new();
 
     for status in snapshot {

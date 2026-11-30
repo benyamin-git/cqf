@@ -33,6 +33,24 @@ pub struct CaptureSession {
     pub items: Vec<CaptureItem>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CaptureState {
+    pub armed: bool,
+    pub items: Vec<CaptureItem>,
+    pub invalid_ids: Vec<String>,
+}
+
+impl CaptureState {
+    pub fn new(armed: bool, session: &CaptureSession) -> Self {
+        Self {
+            armed,
+            items: session.items.clone(),
+            invalid_ids: session.invalid_ids(),
+        }
+    }
+}
+
 pub struct CaptureRuntime {
     pub session: Mutex<CaptureSession>,
     pub path: PathBuf,
@@ -206,7 +224,10 @@ mod tests {
     fn updates_to_invalid_or_duplicate_urls_is_rejected() {
         let mut session = session();
         session.add_urls(
-            &["https://example.com/a".into(), "https://example.com/b".into()],
+            &[
+                "https://example.com/a".into(),
+                "https://example.com/b".into(),
+            ],
             CaptureSource::Manual,
         );
         let id = session.items[0].id.clone();
@@ -215,14 +236,19 @@ mod tests {
         assert!(session.update_url(&id, "https://example.com/b").is_err());
         assert!(session.update_url(&id, "https://example.com/c").is_ok());
         assert_eq!(session.items[0].url, "https://example.com/c");
-        assert!(session.update_url("missing", "https://example.com/d").is_err());
+        assert!(session
+            .update_url("missing", "https://example.com/d")
+            .is_err());
     }
 
     #[test]
     fn removes_and_clears_items() {
         let mut session = session();
         session.add_urls(
-            &["https://example.com/a".into(), "https://example.com/b".into()],
+            &[
+                "https://example.com/a".into(),
+                "https://example.com/b".into(),
+            ],
             CaptureSource::Clipboard,
         );
         let id = session.items[0].id.clone();
@@ -232,6 +258,24 @@ mod tests {
         assert!(!session.remove(&id));
         session.clear();
         assert!(session.items.is_empty());
+    }
+
+    #[test]
+    fn state_payload_matches_the_frontend_contract() {
+        let mut session = session();
+        session.add_urls(&["https://example.com/a".into()], CaptureSource::Clipboard);
+        session.items.push(CaptureItem {
+            id: "bad".into(),
+            url: "ftp://invalid".into(),
+            source: CaptureSource::Clipboard,
+            added_at: 1,
+        });
+
+        let value = serde_json::to_value(CaptureState::new(true, &session)).unwrap();
+
+        assert_eq!(value["armed"], true);
+        assert_eq!(value["items"].as_array().unwrap().len(), 2);
+        assert_eq!(value["invalidIds"].as_array().unwrap().len(), 1);
     }
 
     #[test]

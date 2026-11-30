@@ -107,10 +107,7 @@ pub fn validate_payload(payload: &BatchPayload) -> Result<(), String> {
     Ok(())
 }
 
-pub fn map_status(
-    status: &DownloadStatus,
-    paused_urls: &HashSet<String>,
-) -> DownloadView {
+pub fn map_status(status: &DownloadStatus, paused_urls: &HashSet<String>) -> DownloadView {
     let url = status_url(status);
     let file = status
         .files
@@ -243,10 +240,7 @@ pub fn record_stopped(history: &mut History, stopped: &[DownloadStatus]) -> bool
     changed
 }
 
-pub fn retry_target(
-    item: &HistoryItem,
-    fallback_dir: &Path,
-) -> (String, PathBuf) {
+pub fn retry_target(item: &HistoryItem, fallback_dir: &Path) -> (String, PathBuf) {
     let dir = if item.dir.trim().is_empty() {
         fallback_dir.to_path_buf()
     } else {
@@ -277,6 +271,7 @@ pub async fn start_batch(
         .map_err(|error| error.to_string())?;
 
     let options = build_add_options(&download_dir, payload.connections_per_download);
+    let batch_started_at = now_ms();
     let mut added = 0;
 
     for item in items {
@@ -298,8 +293,10 @@ pub async fn start_batch(
             .lock()
             .map_err(|_| "queue state is unavailable".to_string())?;
         queue.active_batch = Some(Uuid::new_v4().to_string());
-        queue.batch_started_at = Some(now_ms());
-        queue.save(&state.paths.queue).map_err(|error| error.to_string())?;
+        queue.batch_started_at = Some(batch_started_at);
+        queue
+            .save(&state.paths.queue)
+            .map_err(|error| error.to_string())?;
     }
 
     emit_snapshot(app).await;
@@ -324,7 +321,9 @@ pub async fn queue_pause(app: AppHandle, gid: String) -> Result<(), String> {
             .lock()
             .map_err(|_| "queue state is unavailable".to_string())?;
         queue.pause(&url);
-        queue.save(&state.paths.queue).map_err(|error| error.to_string())?;
+        queue
+            .save(&state.paths.queue)
+            .map_err(|error| error.to_string())?;
     }
 
     client
@@ -348,7 +347,9 @@ pub async fn queue_resume(app: AppHandle, gid: String) -> Result<(), String> {
             .lock()
             .map_err(|_| "queue state is unavailable".to_string())?;
         queue.resume(&url);
-        queue.save(&state.paths.queue).map_err(|error| error.to_string())?;
+        queue
+            .save(&state.paths.queue)
+            .map_err(|error| error.to_string())?;
     }
 
     client
@@ -372,7 +373,9 @@ pub async fn queue_cancel(app: AppHandle, gid: String) -> Result<(), String> {
             .lock()
             .map_err(|_| "queue state is unavailable".to_string())?;
         queue.resume(&url);
-        queue.save(&state.paths.queue).map_err(|error| error.to_string())?;
+        queue
+            .save(&state.paths.queue)
+            .map_err(|error| error.to_string())?;
     }
 
     client
@@ -388,7 +391,11 @@ pub async fn queue_cancel(app: AppHandle, gid: String) -> Result<(), String> {
 pub async fn queue_pause_all(app: AppHandle) -> Result<(), String> {
     let client = engine_client(&app).ok_or_else(|| "aria2 is not ready yet".to_string())?;
     let statuses = all_statuses(&client).await?;
-    let urls: HashSet<String> = statuses.iter().map(status_url).filter(|url| !url.is_empty()).collect();
+    let urls: HashSet<String> = statuses
+        .iter()
+        .map(status_url)
+        .filter(|url| !url.is_empty())
+        .collect();
 
     {
         let state = app.state::<AppState>();
@@ -397,7 +404,9 @@ pub async fn queue_pause_all(app: AppHandle) -> Result<(), String> {
             .lock()
             .map_err(|_| "queue state is unavailable".to_string())?;
         queue.paused_urls.extend(urls);
-        queue.save(&state.paths.queue).map_err(|error| error.to_string())?;
+        queue
+            .save(&state.paths.queue)
+            .map_err(|error| error.to_string())?;
     }
 
     client
@@ -419,7 +428,9 @@ pub async fn queue_resume_all(app: AppHandle) -> Result<(), String> {
             .lock()
             .map_err(|_| "queue state is unavailable".to_string())?;
         queue.paused_urls.clear();
-        queue.save(&state.paths.queue).map_err(|error| error.to_string())?;
+        queue
+            .save(&state.paths.queue)
+            .map_err(|error| error.to_string())?;
     }
 
     client
@@ -463,6 +474,13 @@ pub async fn queue_retry(app: AppHandle, id: String) -> Result<(), String> {
 
 #[tauri::command]
 pub async fn queue_clear_completed(app: AppHandle) -> Result<(), String> {
+    if let Some(client) = engine_client(&app) {
+        client
+            .purge_results()
+            .await
+            .map_err(|error| error.to_string())?;
+    }
+
     {
         let state = app.state::<AppState>();
         let mut history = state
@@ -484,11 +502,12 @@ pub fn spawn_queue_poller(app: AppHandle) {
         let mut ticker = tokio::time::interval(Duration::from_secs(1));
         loop {
             ticker.tick().await;
-            let snapshot = compute_snapshot(&app).await;
+            let (snapshot, engine_ready) = compute_snapshot_checked(&app).await;
             let mut notification = None;
 
             if let Ok(mut queue) = app.state::<AppState>().queue.lock() {
-                if queue.active_batch.is_some()
+                if engine_ready
+                    && queue.active_batch.is_some()
                     && snapshot.active.is_empty()
                     && snapshot.waiting.is_empty()
                 {
@@ -526,19 +545,23 @@ pub fn spawn_queue_poller(app: AppHandle) {
 }
 
 async fn compute_snapshot(app: &AppHandle) -> QueueSnapshot {
+    compute_snapshot_checked(app).await.0
+}
+
+async fn compute_snapshot_checked(app: &AppHandle) -> (QueueSnapshot, bool) {
     let Some(client) = engine_client(app) else {
-        return history_snapshot(app);
+        return (history_snapshot(app), false);
     };
 
     let Ok((active, waiting, stopped)) = fetch_all(&client).await else {
-        return history_snapshot(app);
+        return (history_snapshot(app), false);
     };
 
     let (history, paused_urls) = {
         let state = app.state::<AppState>();
         let mut history = match state.history.lock() {
             Ok(history) => history,
-            Err(_) => return history_snapshot(app),
+            Err(_) => return (history_snapshot(app), false),
         };
         if record_stopped(&mut history, &stopped) {
             let _ = history.save(&state.paths.history);
@@ -551,7 +574,10 @@ async fn compute_snapshot(app: &AppHandle) -> QueueSnapshot {
         (history.clone(), paused)
     };
 
-    build_snapshot(active, waiting, &history, &paused_urls)
+    (
+        build_snapshot(active, waiting, &history, &paused_urls),
+        true,
+    )
 }
 
 fn history_snapshot(app: &AppHandle) -> QueueSnapshot {
@@ -566,7 +592,14 @@ fn history_snapshot(app: &AppHandle) -> QueueSnapshot {
 
 async fn fetch_all(
     client: &RpcClient,
-) -> Result<(Vec<DownloadStatus>, Vec<DownloadStatus>, Vec<DownloadStatus>), EngineError> {
+) -> Result<
+    (
+        Vec<DownloadStatus>,
+        Vec<DownloadStatus>,
+        Vec<DownloadStatus>,
+    ),
+    EngineError,
+> {
     let active = client.tell_active().await?;
     let waiting = client.tell_waiting(0, 1000).await?;
     let stopped = client.tell_stopped(0, 1000).await?;
@@ -801,16 +834,10 @@ mod tests {
             Path::new("/fallback")
         );
     }
-
-
 }
 
 #[tauri::command]
-pub fn open_download_path(
-    app: AppHandle,
-    path: String,
-    reveal: bool,
-) -> Result<(), String> {
+pub fn open_download_path(app: AppHandle, path: String, reveal: bool) -> Result<(), String> {
     let path = PathBuf::from(path);
     if !path.exists() {
         return Err("that file or folder no longer exists".into());

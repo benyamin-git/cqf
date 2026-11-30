@@ -48,6 +48,8 @@ pub fn run() {
             commands::queue::queue_retry,
             commands::queue::queue_clear_completed,
             commands::queue::open_download_path,
+            crate::updater::pending_update,
+            crate::updater::install_update,
         ])
         .setup(|app| {
             let paths = AppPaths::from_app(app.handle())?;

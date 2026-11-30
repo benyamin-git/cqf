@@ -36,7 +36,11 @@ pub struct History {
 
 impl History {
     pub fn push(&mut self, item: HistoryItem) {
-        if let Some(existing) = self.items.iter_mut().find(|existing| existing.id == item.id) {
+        if let Some(existing) = self
+            .items
+            .iter_mut()
+            .find(|existing| existing.id == item.id)
+        {
             *existing = item;
             return;
         }

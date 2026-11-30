@@ -85,7 +85,7 @@ export function SettingsView({
               <dl className="settings-facts">
                 <div>
                   <dt>Version</dt>
-                  <dd>CQF 0.1.0</dd>
+                  <dd>CQF {__CQF_VERSION__}</dd>
                 </div>
                 <div>
                   <dt>License</dt>
@@ -123,7 +123,7 @@ export function SettingsView({
                 />
                 Check for updates automatically
               </label>
-              <p className="settings-version">CQF v0.1.0</p>
+              <p className="settings-version">CQF v{__CQF_VERSION__}</p>
             </div>
           </article>
         </div>

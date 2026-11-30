@@ -62,7 +62,9 @@ pub struct AppState {
     pub history: Mutex<History>,
     pub watcher: Mutex<Option<WatcherHandle>>,
     pub engine: Mutex<Option<EngineSupervisor>>,
+    pub engine_start: Arc<tokio::sync::Mutex<()>>,
     pub engine_status: Mutex<EngineStatus>,
+    pub update_available: Mutex<Option<crate::updater::UpdateAvailable>>,
 }
 
 impl AppState {
@@ -79,7 +81,9 @@ impl AppState {
             paths,
             watcher: Mutex::new(None),
             engine: Mutex::new(None),
+            engine_start: Arc::new(tokio::sync::Mutex::new(())),
             engine_status: Mutex::new(EngineStatus::starting()),
+            update_available: Mutex::new(None),
         }
     }
 }
@@ -96,7 +100,10 @@ mod tests {
         assert_eq!(paths.capture, PathBuf::from("/data/cqf/capture.json"));
         assert_eq!(paths.queue, PathBuf::from("/data/cqf/queue.json"));
         assert_eq!(paths.history, PathBuf::from("/data/cqf/history.json"));
-        assert_eq!(paths.aria2_session, PathBuf::from("/data/cqf/aria2.session"));
+        assert_eq!(
+            paths.aria2_session,
+            PathBuf::from("/data/cqf/aria2.session")
+        );
         assert_eq!(paths.log, PathBuf::from("/data/cqf/aria2.log"));
     }
 }

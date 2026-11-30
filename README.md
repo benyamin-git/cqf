@@ -177,7 +177,9 @@ gh variable set CQF_UPDATER_PUBKEY --body "<pubkey>"
 ```
 
 Without `CQF_UPDATER_PUBKEY`, release builds skip updater artifacts and the
-in-app update check stays disabled.
+in-app update check stays disabled. With it, the workflow signs the installers,
+uploads the `.sig` files, and generates `latest.json` for the configured
+endpoint.
 
 ## License
 

@@ -72,6 +72,9 @@ jobs:
       - name: Build bundles
         shell: bash
         run: npm run tauri -- build $TAURI_CONFIG
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
       - name: Collect Linux artifacts
         if: matrix.os == 'ubuntu-22.04'
@@ -82,6 +85,12 @@ jobs:
             "artifacts/CQF-${GITHUB_REF_NAME}-linux-x86_64.AppImage"
           cp src-tauri/target/release/bundle/deb/*.deb \
             "artifacts/CQF-${GITHUB_REF_NAME}-linux-amd64.deb"
+          if [ -n "${CQF_UPDATER_PUBKEY}" ]; then
+            cp src-tauri/target/release/bundle/appimage/*.AppImage.sig \
+              "artifacts/CQF-${GITHUB_REF_NAME}-linux-x86_64.AppImage.sig"
+          fi
+        env:
+          CQF_UPDATER_PUBKEY: ${{ vars.CQF_UPDATER_PUBKEY }}
 
       - name: Collect Windows artifacts
         if: matrix.os == 'windows-latest'
@@ -90,6 +99,12 @@ jobs:
           mkdir -p artifacts
           cp src-tauri/target/release/bundle/nsis/*-setup.exe \
             "artifacts/CQF-${GITHUB_REF_NAME}-windows-x64-setup.exe"
+          if [ -n "${CQF_UPDATER_PUBKEY}" ]; then
+            cp src-tauri/target/release/bundle/nsis/*-setup.exe.sig \
+              "artifacts/CQF-${GITHUB_REF_NAME}-windows-x64-setup.exe.sig"
+          fi
+        env:
+          CQF_UPDATER_PUBKEY: ${{ vars.CQF_UPDATER_PUBKEY }}
 
       - uses: actions/upload-artifact@v4
         with:
@@ -107,6 +122,12 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+
+      - name: Generate updater manifest
+        if: vars.CQF_UPDATER_PUBKEY != ''
+        env:
+          CQF_UPDATER_PUBKEY: ${{ vars.CQF_UPDATER_PUBKEY }}
+        run: node scripts/updater-manifest.mjs "$GITHUB_REF_NAME" dist
 
       - name: Create or update draft release
         env:

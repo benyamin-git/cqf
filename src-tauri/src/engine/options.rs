@@ -42,10 +42,7 @@ mod tests {
         let options = build_add_options(Path::new("/downloads"), 4);
 
         assert_eq!(options.get("dir"), Some(&json!("/downloads")));
-        assert_eq!(
-            options.get("max-connection-per-server"),
-            Some(&json!("4"))
-        );
+        assert_eq!(options.get("max-connection-per-server"), Some(&json!("4")));
         assert_eq!(options.get("split"), Some(&json!("4")));
     }
 
@@ -53,10 +50,7 @@ mod tests {
     fn maps_single_connection_add_options() {
         let options = build_add_options(Path::new("/tmp"), 1);
 
-        assert_eq!(
-            options.get("max-connection-per-server"),
-            Some(&json!("1"))
-        );
+        assert_eq!(options.get("max-connection-per-server"), Some(&json!("1")));
         assert_eq!(options.get("split"), Some(&json!("1")));
     }
 
@@ -69,14 +63,8 @@ mod tests {
         };
         let options = build_global_options(&defaults);
 
-        assert_eq!(
-            options.get("max-concurrent-downloads"),
-            Some(&json!("3"))
-        );
-        assert_eq!(
-            options.get("max-overall-download-limit"),
-            Some(&json!("0"))
-        );
+        assert_eq!(options.get("max-concurrent-downloads"), Some(&json!("3")));
+        assert_eq!(options.get("max-overall-download-limit"), Some(&json!("0")));
     }
 
     #[test]
@@ -88,10 +76,7 @@ mod tests {
         };
         let options = build_global_options(&defaults);
 
-        assert_eq!(
-            options.get("max-concurrent-downloads"),
-            Some(&json!("1"))
-        );
+        assert_eq!(options.get("max-concurrent-downloads"), Some(&json!("1")));
         assert_eq!(
             options.get("max-overall-download-limit"),
             Some(&json!("5242880"))

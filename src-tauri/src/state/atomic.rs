@@ -5,7 +5,10 @@ use std::path::Path;
 use crate::error::AppResult;
 
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> AppResult<()> {
-    if let Some(parent) = path.parent().filter(|parent| !parent.as_os_str().is_empty()) {
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
         fs::create_dir_all(parent)?;
     }
 

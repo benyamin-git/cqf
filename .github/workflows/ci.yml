@@ -60,4 +60,5 @@ jobs:
 
       - run: npm ci
       - run: npm run build
+      - run: node scripts/fetch-aria2-windows.mjs --verify
       - run: cargo check --manifest-path src-tauri/Cargo.toml

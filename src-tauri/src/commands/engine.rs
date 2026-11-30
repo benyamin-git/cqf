@@ -12,6 +12,8 @@ use crate::engine::supervisor::{
 use crate::state::AppState;
 
 pub async fn start_engine(app: AppHandle) -> EngineStatus {
+    let start_gate = app.state::<AppState>().engine_start.clone();
+    let _start_guard = start_gate.lock().await;
     stop_engine(&app).await;
     set_status(&app, EngineStatus::starting());
 

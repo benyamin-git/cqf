@@ -55,13 +55,7 @@ pub fn update_tray(app: &AppHandle, armed: bool, count: usize) {
 }
 
 pub fn notify_batch(app: &AppHandle, body: &str) {
-    if let Err(error) = app
-        .notification()
-        .builder()
-        .title("CQF")
-        .body(body)
-        .show()
-    {
+    if let Err(error) = app.notification().builder().title("CQF").body(body).show() {
         tracing::warn!(%error, "could not show batch notification");
     }
 }

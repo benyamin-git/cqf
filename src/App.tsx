@@ -123,6 +123,12 @@ export default function App() {
         else stop();
       })
       .catch(() => undefined);
+    void api
+      .pendingUpdate()
+      .then((available) => {
+        if (active && available) setUpdate(available);
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
       unlisten?.();

@@ -9,7 +9,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 
 use crate::capture::extract_http_urls;
-use crate::state::capture::{CaptureRuntime, CaptureSession, CaptureSource};
+use crate::state::capture::{CaptureRuntime, CaptureSession, CaptureSource, CaptureState};
 use crate::state::AppState;
 
 pub trait ClipboardSource: Send + Sync {
@@ -135,17 +135,13 @@ impl CaptureWatcher {
         let capture = app.state::<AppState>().capture.clone();
         let source: Box<dyn ClipboardSource> = Box::new(TauriClipboardSource { app: app.clone() });
         let emit_app = app.clone();
-        let on_change: ChangeCallback =
-            Arc::new(move |session: &CaptureSession| {
-                let _ = emit_app.emit("capture://changed", session.clone());
-            });
+        let emit_capture = capture.clone();
+        let on_change: ChangeCallback = Arc::new(move |session: &CaptureSession| {
+            let payload = CaptureState::new(emit_capture.is_armed(), session);
+            let _ = emit_app.emit("capture://changed", payload);
+        });
 
-        Self::start_with_source(
-            source,
-            capture,
-            Duration::from_millis(500),
-            Some(on_change),
-        )
+        Self::start_with_source(source, capture, Duration::from_millis(500), Some(on_change))
     }
 
     pub fn start_with_source(

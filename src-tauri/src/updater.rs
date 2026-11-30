@@ -46,17 +46,27 @@ pub async fn check_on_launch(app: &AppHandle) {
     match updater.check().await {
         Ok(Some(update)) => {
             tracing::info!(version = %update.version, "update available");
-            let _ = app.emit(
-                "update://available",
-                UpdateAvailable {
-                    version: update.version,
-                    notes: update.body,
-                },
-            );
+            let available = UpdateAvailable {
+                version: update.version,
+                notes: update.body,
+            };
+            if let Ok(mut pending) = app.state::<AppState>().update_available.lock() {
+                *pending = Some(available.clone());
+            }
+            let _ = app.emit("update://available", available);
         }
         Ok(None) => tracing::info!("updater is up to date"),
         Err(error) => tracing::warn!(%error, "update check failed"),
     }
+}
+
+#[tauri::command]
+pub fn pending_update(app: AppHandle) -> Option<UpdateAvailable> {
+    app.state::<AppState>()
+        .update_available
+        .lock()
+        .ok()
+        .and_then(|update| update.clone())
 }
 
 #[tauri::command]

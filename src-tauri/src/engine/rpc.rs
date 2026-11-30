@@ -82,11 +82,7 @@ impl RpcClient {
         Ok(info.version)
     }
 
-    pub async fn add_uri(
-        &self,
-        url: &str,
-        options: Map<String, Value>,
-    ) -> EngineResult<Gid> {
+    pub async fn add_uri(&self, url: &str, options: Map<String, Value>) -> EngineResult<Gid> {
         self.call(
             "aria2.addUri",
             vec![Value::String(url.to_string()), Value::Object(options)],
@@ -107,9 +103,7 @@ impl RpcClient {
     }
 
     pub async fn pause_all(&self) -> EngineResult<()> {
-        self.call_value("aria2.pauseAll", vec![])
-            .await
-            .map(|_| ())
+        self.call_value("aria2.pauseAll", vec![]).await.map(|_| ())
     }
 
     pub async fn unpause_all(&self) -> EngineResult<()> {
@@ -133,15 +127,17 @@ impl RpcClient {
         .map(|_| ())
     }
 
+    pub async fn purge_results(&self) -> EngineResult<()> {
+        self.call_value("aria2.purgeDownloadResult", vec![])
+            .await
+            .map(|_| ())
+    }
+
     pub async fn tell_active(&self) -> EngineResult<Vec<DownloadStatus>> {
         self.call("aria2.tellActive", vec![]).await
     }
 
-    pub async fn tell_waiting(
-        &self,
-        offset: u32,
-        num: u32,
-    ) -> EngineResult<Vec<DownloadStatus>> {
+    pub async fn tell_waiting(&self, offset: u32, num: u32) -> EngineResult<Vec<DownloadStatus>> {
         self.call(
             "aria2.tellWaiting",
             vec![Value::from(offset), Value::from(num)],
@@ -149,11 +145,7 @@ impl RpcClient {
         .await
     }
 
-    pub async fn tell_stopped(
-        &self,
-        offset: u32,
-        num: u32,
-    ) -> EngineResult<Vec<DownloadStatus>> {
+    pub async fn tell_stopped(&self, offset: u32, num: u32) -> EngineResult<Vec<DownloadStatus>> {
         self.call(
             "aria2.tellStopped",
             vec![Value::from(offset), Value::from(num)],
@@ -161,10 +153,7 @@ impl RpcClient {
         .await
     }
 
-    pub async fn change_global_option(
-        &self,
-        options: Map<String, Value>,
-    ) -> EngineResult<()> {
+    pub async fn change_global_option(&self, options: Map<String, Value>) -> EngineResult<()> {
         self.call_value("aria2.changeGlobalOption", vec![Value::Object(options)])
             .await
             .map(|_| ())
@@ -185,15 +174,12 @@ impl RpcClient {
     }
 
     pub async fn shutdown(&self) -> EngineResult<()> {
-        self.call_value("aria2.shutdown", vec![])
-            .await
-            .map(|_| ())
+        self.call_value("aria2.shutdown", vec![]).await.map(|_| ())
     }
 }
 
 pub fn parse_response(value: Value) -> EngineResult<Value> {
-    let response: RpcResponse =
-        serde_json::from_value(value).map_err(EngineError::from)?;
+    let response: RpcResponse = serde_json::from_value(value).map_err(EngineError::from)?;
 
     if let Some(error) = response.error {
         return Err(EngineError::Rpc {

@@ -1,4 +1,5 @@
-use serde::Serialize;
+use std::collections::HashSet;
+
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_opener::OpenerExt;
 
@@ -6,34 +7,17 @@ use crate::capture::extract_http_urls;
 use crate::capture::normalize_http_url;
 use crate::capture::watcher::CaptureWatcher;
 use crate::commands::queue::{start_batch, BatchPayload};
-use crate::state::capture::{CaptureSession, CaptureSource};
+use crate::state::capture::{CaptureSession, CaptureSource, CaptureState};
 use crate::state::AppState;
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CaptureState {
-    pub armed: bool,
-    pub items: Vec<crate::state::capture::CaptureItem>,
-    pub invalid_ids: Vec<String>,
-}
 
 fn current_state(app: &AppHandle) -> CaptureState {
     let state = app.state::<AppState>();
     let session = state.capture.snapshot();
-    CaptureState {
-        armed: state.capture.is_armed(),
-        invalid_ids: session.invalid_ids(),
-        items: session.items,
-    }
+    CaptureState::new(state.capture.is_armed(), &session)
 }
 
 fn emit_state(app: &AppHandle, session: &CaptureSession) {
-    let state = app.state::<AppState>();
-    let payload = CaptureState {
-        armed: state.capture.is_armed(),
-        items: session.items.clone(),
-        invalid_ids: session.invalid_ids(),
-    };
+    let payload = CaptureState::new(app.state::<AppState>().capture.is_armed(), session);
     let _ = app.emit("capture://changed", payload);
 }
 
@@ -112,11 +96,7 @@ pub fn capture_add_text(app: AppHandle, text: String) -> Result<CaptureState, St
 }
 
 #[tauri::command]
-pub fn capture_update_url(
-    app: AppHandle,
-    id: String,
-    url: String,
-) -> Result<CaptureState, String> {
+pub fn capture_update_url(app: AppHandle, id: String, url: String) -> Result<CaptureState, String> {
     let session = {
         let state = app.state::<AppState>();
         let mut session = state
@@ -177,6 +157,7 @@ pub fn open_external_url(app: AppHandle, url: String) -> Result<(), String> {
 #[tauri::command]
 pub async fn capture_accept(app: AppHandle, payload: BatchPayload) -> Result<(), String> {
     let items = app.state::<AppState>().capture.snapshot().items;
+    let accepted: HashSet<String> = items.iter().map(|item| item.id.clone()).collect();
     start_batch(&app, &items, &payload).await?;
 
     {
@@ -197,7 +178,7 @@ pub async fn capture_accept(app: AppHandle, payload: BatchPayload) -> Result<(),
             .session
             .lock()
             .map_err(|_| "capture list is unavailable".to_string())?;
-        session.clear();
+        session.items.retain(|item| !accepted.contains(&item.id));
         session.clone()
     };
 

@@ -5,6 +5,7 @@ import type {
   EngineStatus,
   QueueSnapshot,
   Settings,
+  UpdateInfo,
 } from "./types";
 
 export const api = {
@@ -31,6 +32,7 @@ export const api = {
   engineRestart: () => invoke<EngineStatus>("engine_restart"),
   enginePickPath: () => invoke<string | null>("engine_pick_path"),
   engineSetPath: (path: string) => invoke<EngineStatus>("engine_set_path", { path }),
+  pendingUpdate: () => invoke<UpdateInfo | null>("pending_update"),
   installUpdate: () => invoke<void>("install_update"),
   queueSnapshot: () => invoke<QueueSnapshot>("queue_snapshot"),
   queuePause: (gid: string) => invoke<void>("queue_pause", { gid }),

@@ -210,7 +210,9 @@ fn free_port() -> Result<u16, EngineStartError> {
         .map_err(|error| EngineStartError::Failed(format!("could not reserve a port: {error}")))?;
     let port = listener
         .local_addr()
-        .map_err(|error| EngineStartError::Failed(format!("could not read the reserved port: {error}")))?
+        .map_err(|error| {
+            EngineStartError::Failed(format!("could not read the reserved port: {error}"))
+        })?
         .port();
     drop(listener);
     Ok(port)
@@ -310,9 +312,7 @@ fn spawn_child(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|error| {
-            EngineStartError::Failed(format!("could not start aria2c: {error}"))
-        })?;
+        .map_err(|error| EngineStartError::Failed(format!("could not start aria2c: {error}")))?;
 
     if let Some(stdout) = child.stdout.take() {
         std::thread::spawn(move || {
@@ -336,19 +336,23 @@ fn spawn_child(
 #[cfg(windows)]
 fn spawn_child(
     app: &tauri::AppHandle,
-    _program: &Path,
+    program: &Path,
     args: &[String],
 ) -> Result<ChildKind, EngineStartError> {
     use tauri_plugin_shell::process::CommandEvent;
     use tauri_plugin_shell::ShellExt;
 
-    let command = app
-        .shell()
-        .sidecar("aria2c")
-        .map_err(|error| EngineStartError::Failed(format!("could not find sidecar: {error}")))?;
-    let (mut events, child) = command.args(args.to_vec()).spawn().map_err(|error| {
-        EngineStartError::Failed(format!("could not start aria2c sidecar: {error}"))
-    })?;
+    let command = if program == Path::new("aria2c") {
+        app.shell()
+            .sidecar("aria2c")
+            .map_err(|error| EngineStartError::Failed(format!("could not find sidecar: {error}")))?
+    } else {
+        app.shell().command(program)
+    };
+    let (mut events, child) = command
+        .args(args.to_vec())
+        .spawn()
+        .map_err(|error| EngineStartError::Failed(format!("could not start aria2c: {error}")))?;
 
     tauri::async_runtime::spawn(async move {
         while let Some(event) = events.recv().await {
@@ -432,7 +436,9 @@ mod tests {
     fn secrets_are_32_random_bytes_as_hex() {
         let secret = generate_secret();
         assert_eq!(secret.len(), 64);
-        assert!(secret.chars().all(|character| character.is_ascii_hexdigit()));
+        assert!(secret
+            .chars()
+            .all(|character| character.is_ascii_hexdigit()));
         assert_ne!(secret, generate_secret());
     }
 

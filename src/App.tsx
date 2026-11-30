@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { TopBar } from "./components/TopBar";
+import { listen } from "@tauri-apps/api/event";
 import { BatchSheet } from "./feature/capture/BatchSheet";
 import { useCapture } from "./feature/capture/useCapture";
 import { api } from "./lib/api";
 import { ACCENTS, THEMES, applyTheme, initialTheme } from "./lib/theme";
-import type { Accent, Theme, View } from "./lib/types";
+import type { Accent, EngineStatus, Theme, View } from "./lib/types";
 import { CaptureView } from "./views/CaptureView";
+import { EngineSetup } from "./views/EngineSetup";
 import { QueueView } from "./views/QueueView";
 import { SettingsView } from "./views/SettingsView";
 
@@ -33,6 +35,7 @@ export default function App() {
   );
   const settingsReady = useRef(false);
   const [batchOpen, setBatchOpen] = useState(false);
+  const [engine, setEngine] = useState<EngineStatus | null>(null);
 
   useEffect(() => {
     applyTheme(theme, accent);
@@ -81,6 +84,29 @@ export default function App() {
   }, [theme, accent]);
 
   useEffect(() => {
+    let active = true;
+    let unlisten: (() => void) | undefined;
+    void api
+      .engineStatus()
+      .then((status) => {
+        if (active) setEngine(status);
+      })
+      .catch(() => undefined);
+    void listen<EngineStatus>("engine://status", (event) => {
+      if (active) setEngine(event.payload);
+    })
+      .then((stop) => {
+        if (active) unlisten = stop;
+        else stop();
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!restoredCapture.current && capture.state.items.length > 0) {
       restoredCapture.current = true;
       setView("capture");
@@ -106,6 +132,10 @@ export default function App() {
       setView("capture");
     }
   };
+
+  if (engine?.state === "missing") {
+    return <EngineSetup status={engine} />;
+  }
 
   const views: Record<View, ReactNode> = {
     queue: <QueueView />,

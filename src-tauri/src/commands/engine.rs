@@ -1,8 +1,14 @@
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
 use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_dialog::DialogExt;
 
 use crate::engine::reconcile::reconcile_paused;
 use crate::engine::rpc::RpcClient;
-use crate::engine::supervisor::{EngineStartError, EngineStatus, EngineSupervisor};
+use crate::engine::supervisor::{
+    parse_aria2_version, EngineStartError, EngineStatus, EngineSupervisor,
+};
 use crate::state::AppState;
 
 pub async fn start_engine(app: AppHandle) -> EngineStatus {
@@ -88,4 +94,84 @@ pub fn engine_status(app: AppHandle) -> EngineStatus {
 #[tauri::command]
 pub async fn engine_restart(app: AppHandle) -> EngineStatus {
     start_engine(app).await
+}
+
+#[tauri::command]
+pub async fn engine_pick_path(app: AppHandle) -> Option<String> {
+    app.dialog()
+        .file()
+        .blocking_pick_file()
+        .and_then(|path| path.into_path().ok())
+        .map(|path| path.display().to_string())
+}
+
+#[tauri::command]
+pub async fn engine_set_path(app: AppHandle, path: String) -> Result<EngineStatus, String> {
+    let path = validate_aria2_path(Path::new(&path))?;
+    let output = Command::new(&path)
+        .arg("--version")
+        .output()
+        .map_err(|error| format!("could not run that file: {error}"))?;
+    if !output.status.success() {
+        return Err("that file did not run successfully".into());
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    if parse_aria2_version(&text).is_none() {
+        return Err("that file is not aria2 1.3x".into());
+    }
+
+    {
+        let state = app.state::<AppState>();
+        let mut settings = state.settings.get();
+        settings.aria2_path = Some(path);
+        state
+            .settings
+            .update(settings)
+            .map_err(|error| error.to_string())?;
+    }
+
+    Ok(start_engine(app).await)
+}
+
+fn validate_aria2_path(path: &Path) -> Result<PathBuf, String> {
+    if !path.is_file() {
+        return Err("choose an aria2c executable file, not a folder".into());
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let executable = std::fs::metadata(path)
+            .map(|metadata| metadata.permissions().mode() & 0o111 != 0)
+            .unwrap_or(false);
+        if !executable {
+            return Err("that file is not executable".into());
+        }
+    }
+    Ok(path.to_path_buf())
+}
+
+#[cfg(test)]
+mod path_tests {
+    use super::validate_aria2_path;
+
+    #[test]
+    fn rejects_directories_and_missing_files() {
+        assert!(validate_aria2_path(std::path::Path::new("/tmp")).is_err());
+        assert!(validate_aria2_path(std::path::Path::new("/tmp/cqf-no-such-aria2")).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn rejects_files_that_are_not_executable() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("aria2c");
+        std::fs::write(&path, "#!/bin/sh\n").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert!(validate_aria2_path(&path).is_err());
+
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(validate_aria2_path(&path).is_ok());
+    }
 }

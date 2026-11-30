@@ -35,6 +35,8 @@ pub fn run() {
             commands::settings::pick_download_folder,
             commands::engine::engine_status,
             commands::engine::engine_restart,
+            commands::engine::engine_pick_path,
+            commands::engine::engine_set_path,
             commands::queue::queue_snapshot,
             commands::queue::queue_pause,
             commands::queue::queue_resume,

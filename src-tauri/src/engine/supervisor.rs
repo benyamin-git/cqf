@@ -221,17 +221,55 @@ fn resolve_program(
     _app: &tauri::AppHandle,
     settings: &Settings,
 ) -> Result<(PathBuf, String), EngineStartError> {
-    if let Ok(path) = which::which("aria2c") {
-        return Ok((path.clone(), path.display().to_string()));
-    }
-
     if let Some(path) = &settings.aria2_path {
         if is_executable(path) {
             return Ok((path.clone(), path.display().to_string()));
         }
+        return Err(EngineStartError::Missing);
+    }
+
+    if let Ok(path) = which::which("aria2c") {
+        return Ok((path.clone(), path.display().to_string()));
     }
 
     Err(EngineStartError::Missing)
+}
+
+pub fn parse_aria2_version(output: &str) -> Option<String> {
+    let version = output
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("aria2 version "))?
+        .split_whitespace()
+        .next()?;
+    let parts: Vec<&str> = version.split('.').collect();
+    if parts.len() != 3
+        || parts[0] != "1"
+        || !parts[1].starts_with('3')
+        || !parts
+            .iter()
+            .all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_digit()))
+    {
+        return None;
+    }
+    Some(version.to_string())
+}
+
+#[cfg(test)]
+mod version_tests {
+    use super::parse_aria2_version;
+
+    #[test]
+    fn accepts_the_supported_aria2_version() {
+        let output = "aria2 version 1.37.0\nCopyright (C) 2006, 2019 Tatsuhiro Tsujikawa\n";
+        assert_eq!(parse_aria2_version(output).as_deref(), Some("1.37.0"));
+    }
+
+    #[test]
+    fn rejects_shell_errors_and_wrong_major_versions() {
+        assert_eq!(parse_aria2_version("aria2c: not found"), None);
+        assert_eq!(parse_aria2_version("aria2 version 1.2.0"), None);
+        assert_eq!(parse_aria2_version("aria2 version 2.37.0"), None);
+    }
 }
 
 #[cfg(windows)]
@@ -243,6 +281,7 @@ fn resolve_program(
         if path.is_file() {
             return Ok((path.clone(), path.display().to_string()));
         }
+        return Err(EngineStartError::Missing);
     }
     Ok((PathBuf::from("aria2c"), "bundled aria2c.exe".into()))
 }

@@ -32,6 +32,25 @@ export function EngineSection() {
     refresh();
   }, []);
 
+  const changePath = async () => {
+    const path = await api.enginePickPath();
+    if (!path) return;
+    setBusy(true);
+    try {
+      const next = await api.engineSetPath(path);
+      setStatus(next);
+    } catch (reason) {
+      setStatus({
+        state: "error",
+        version: null,
+        path,
+        error: typeof reason === "string" ? reason : "Could not use that aria2c.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const restart = async () => {
     setBusy(true);
     try {
@@ -72,6 +91,9 @@ export function EngineSection() {
           </p>
         ) : null}
         <div className="settings-section__actions">
+          <Button variant="text" onClick={() => void changePath()} disabled={busy}>
+            Change path
+          </Button>
           <Button variant="tonal" onClick={() => void restart()} disabled={busy}>
             Restart engine
           </Button>

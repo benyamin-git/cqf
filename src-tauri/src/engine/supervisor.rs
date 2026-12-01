@@ -90,7 +90,7 @@ impl EngineSupervisor {
         let port = free_port()?;
         let secret = generate_secret();
         let args = aria2_args(port, &secret, paths);
-        let mut child = spawn_child(app, &program, &args)?;
+        let child = spawn_child(app, &program, &args)?;
         let client = RpcClient::new(port, secret.clone());
         let deadline = Instant::now() + Duration::from_secs(10);
 
@@ -109,7 +109,7 @@ impl EngineSupervisor {
                 Err(error) => {
                     let last_error = error.to_string();
                     if Instant::now() >= deadline {
-                        terminate(&mut child);
+                        terminate(child);
                         return Err(EngineStartError::Failed(format!(
                             "aria2 did not become ready: {last_error}"
                         )));
@@ -138,12 +138,13 @@ impl EngineSupervisor {
         let _ = tokio::time::timeout(Duration::from_secs(2), self.client.save_session()).await;
         let _ = tokio::time::timeout(Duration::from_secs(2), self.client.shutdown()).await;
 
-        let Some(mut child) = self.child.take() else {
+        let Some(child) = self.child.take() else {
             return;
         };
 
         #[cfg(unix)]
         {
+            let mut child = child;
             let ChildKind::Std(process) = &mut child;
             let deadline = Instant::now() + Duration::from_secs(3);
             loop {
@@ -375,14 +376,14 @@ fn spawn_child(
 }
 
 #[cfg(unix)]
-fn terminate(child: &mut ChildKind) {
-    let ChildKind::Std(process) = child;
+fn terminate(child: ChildKind) {
+    let ChildKind::Std(mut process) = child;
     let _ = process.kill();
     let _ = process.wait();
 }
 
 #[cfg(windows)]
-fn terminate(child: &mut ChildKind) {
+fn terminate(child: ChildKind) {
     let ChildKind::Sidecar(process) = child;
     let _ = process.kill();
 }

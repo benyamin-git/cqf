@@ -15,6 +15,7 @@ export interface Settings {
   defaults: BatchDefaults;
   aria2Path: string | null;
   updatesEnabled: boolean;
+  deletePartialOnCancel: boolean;
 }
 
 export interface CaptureItem {

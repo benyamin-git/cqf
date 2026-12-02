@@ -541,6 +541,26 @@
   --color-scrim: #000000;
 }
 
+:root,
+[data-theme="light"] {
+  --color-accent-blue: #35639c;
+  --color-accent-teal: #127070;
+  --color-accent-green: #3c703f;
+  --color-accent-orange: #924c2b;
+  --color-accent-rose: #94464e;
+  --color-accent-violet: #7638c0;
+}
+
+[data-theme="dark"],
+[data-theme="oled"] {
+  --color-accent-blue: #7daeec;
+  --color-accent-teal: #69bbba;
+  --color-accent-green: #4bc957;
+  --color-accent-orange: #e29572;
+  --color-accent-rose: #e58f95;
+  --color-accent-violet: #b49ce1;
+}
+
 :root {
   color-scheme: light;
 }

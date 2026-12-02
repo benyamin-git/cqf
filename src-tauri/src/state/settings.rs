@@ -55,6 +55,7 @@ pub struct Settings {
     pub defaults: BatchDefaults,
     pub aria2_path: Option<PathBuf>,
     pub updates_enabled: bool,
+    pub delete_partial_on_cancel: bool,
 }
 
 impl Default for Settings {
@@ -72,6 +73,7 @@ impl Settings {
             defaults: BatchDefaults::default(),
             aria2_path: None,
             updates_enabled: true,
+            delete_partial_on_cancel: true,
         }
     }
 
@@ -210,6 +212,14 @@ mod tests {
         assert_eq!(settings.defaults.speed_limit_bytes_per_sec, 0);
         assert_eq!(settings.aria2_path, None);
         assert!(settings.updates_enabled);
+        assert!(settings.delete_partial_on_cancel);
+    }
+
+    #[test]
+    fn older_settings_enable_partial_cleanup() {
+        let settings: Settings = serde_json::from_str("{}").unwrap();
+
+        assert!(settings.delete_partial_on_cancel);
     }
 
     #[test]
@@ -230,6 +240,7 @@ mod tests {
         settings.accent = Accent::Rose;
         settings.aria2_path = Some(PathBuf::from("/usr/bin/aria2c"));
         settings.updates_enabled = false;
+        settings.delete_partial_on_cancel = false;
 
         store.save(&settings).unwrap();
 

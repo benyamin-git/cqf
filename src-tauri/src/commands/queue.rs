@@ -11,7 +11,7 @@ use crate::capture::normalize_http_url;
 use crate::engine::options::{build_add_options, build_global_options};
 use crate::engine::reconcile::status_url;
 use crate::engine::rpc::RpcClient;
-use crate::engine::types::DownloadStatus;
+use crate::engine::types::{DownloadStatus, FileInfo};
 use crate::engine::EngineError;
 use crate::state::capture::CaptureItem;
 use crate::state::history::{History, HistoryItem, HistoryStatus};
@@ -249,6 +249,26 @@ pub fn retry_target(item: &HistoryItem, fallback_dir: &Path) -> (String, PathBuf
     (item.url.clone(), dir)
 }
 
+fn remove_partial_files(files: &[FileInfo]) {
+    for file in files {
+        if file.path.is_empty() || (file.length > 0 && file.completed_length >= file.length) {
+            continue;
+        }
+
+        let path = Path::new(&file.path);
+        let mut control = path.as_os_str().to_os_string();
+        control.push(".aria2");
+
+        for target in [path.to_path_buf(), PathBuf::from(control)] {
+            if let Err(error) = std::fs::remove_file(&target) {
+                if error.kind() != std::io::ErrorKind::NotFound {
+                    tracing::warn!(path = %target.display(), %error, "could not remove partial file");
+                }
+            }
+        }
+    }
+}
+
 pub async fn start_batch(
     app: &AppHandle,
     items: &[CaptureItem],
@@ -383,6 +403,14 @@ pub async fn queue_cancel(app: AppHandle, gid: String) -> Result<(), String> {
         .await
         .map_err(|error| error.to_string())?;
     let _ = client.remove_result(&gid).await;
+    if app
+        .state::<AppState>()
+        .settings
+        .get()
+        .delete_partial_on_cancel
+    {
+        remove_partial_files(&status.files);
+    }
     emit_snapshot(&app).await;
     Ok(())
 }
@@ -657,6 +685,8 @@ fn now_ms() -> u64 {
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use serde_json::json;
 
     use super::*;
@@ -833,6 +863,38 @@ mod tests {
             retry_target(&empty, Path::new("/fallback")).1,
             Path::new("/fallback")
         );
+    }
+
+    #[test]
+    fn removes_unfinished_files_and_their_control_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let partial = dir.path().join("partial.bin");
+        let control = dir.path().join("partial.bin.aria2");
+        let complete = dir.path().join("complete.bin");
+        fs::write(&partial, b"half").unwrap();
+        fs::write(&control, b"control").unwrap();
+        fs::write(&complete, b"done").unwrap();
+
+        remove_partial_files(&[
+            FileInfo {
+                path: partial.display().to_string(),
+                length: 10,
+                completed_length: 5,
+                selected: true,
+                uris: Vec::new(),
+            },
+            FileInfo {
+                path: complete.display().to_string(),
+                length: 4,
+                completed_length: 4,
+                selected: true,
+                uris: Vec::new(),
+            },
+        ]);
+
+        assert!(!partial.exists());
+        assert!(!control.exists());
+        assert!(complete.exists());
     }
 }
 

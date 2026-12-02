@@ -252,6 +252,16 @@ function renderCss() {
     }
   }
 
+  const swatchTokens = (theme) =>
+    ACCENTS.map(
+      (accent) =>
+        `  --color-accent-${accent}: ${generateTokens(accent, theme).primary};`,
+    ).join("\n");
+
+  blocks.push(`:root,\n[data-theme="light"] {\n${swatchTokens("light")}\n}`);
+  blocks.push(
+    `[data-theme="dark"],\n[data-theme="oled"] {\n${swatchTokens("dark")}\n}`,
+  );
   blocks.push(`:root {\n  color-scheme: light;\n}`);
   blocks.push(`[data-theme="light"] {\n  color-scheme: light;\n}`);
   blocks.push(`[data-theme="dark"],\n[data-theme="oled"] {\n  color-scheme: dark;\n}`);

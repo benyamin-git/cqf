@@ -25,6 +25,9 @@ export function DownloadsSection({
   const [speed, setSpeed] = useState(
     String(bytesToMib(settings.defaults.speedLimitBytesPerSec)),
   );
+  const [deletePartial, setDeletePartial] = useState(
+    settings.deletePartialOnCancel,
+  );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -33,6 +36,7 @@ export function DownloadsSection({
     setConnections(String(settings.defaults.connectionsPerDownload));
     setConcurrent(String(settings.defaults.concurrentDownloads));
     setSpeed(String(bytesToMib(settings.defaults.speedLimitBytesPerSec)));
+    setDeletePartial(settings.deletePartialOnCancel);
   }, [settings]);
 
   const save = async () => {
@@ -59,6 +63,7 @@ export function DownloadsSection({
           concurrentDownloads: form.concurrentDownloads,
           speedLimitBytesPerSec: mibToBytes(form.speedMiB),
         },
+        deletePartialOnCancel: deletePartial,
       });
     } catch (reason) {
       setError(
@@ -119,6 +124,15 @@ export function DownloadsSection({
             onChange={(event) => setSpeed(event.target.value)}
           />
         </div>
+
+        <label className="checkbox-row">
+          <input
+            type="checkbox"
+            checked={deletePartial}
+            onChange={(event) => setDeletePartial(event.target.checked)}
+          />
+          Delete partial files when cancelling
+        </label>
 
         {error ? (
           <p className="field__error" role="alert">

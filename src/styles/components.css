@@ -1,7 +1,8 @@
 .app {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  height: 100%;
+  overflow: hidden;
   background: var(--color-background);
   color: var(--color-on-surface);
 }
@@ -119,8 +120,12 @@
 
 .settings-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
   gap: 16px;
+}
+
+.settings-grid > * {
+  min-width: 0;
 }
 
 .card {
@@ -559,28 +564,32 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--color-primary);
+  background: var(--color-accent-blue);
   outline: 1px solid color-mix(in srgb, var(--color-outline) 60%, transparent);
 }
 
+.accent-swatch--blue {
+  background: var(--color-accent-blue);
+}
+
 .accent-swatch--teal {
-  filter: hue-rotate(155deg);
+  background: var(--color-accent-teal);
 }
 
 .accent-swatch--green {
-  filter: hue-rotate(105deg);
+  background: var(--color-accent-green);
 }
 
 .accent-swatch--orange {
-  filter: hue-rotate(205deg);
+  background: var(--color-accent-orange);
 }
 
 .accent-swatch--rose {
-  filter: hue-rotate(310deg);
+  background: var(--color-accent-rose);
 }
 
 .accent-swatch--violet {
-  filter: hue-rotate(255deg);
+  background: var(--color-accent-violet);
 }
 
 .settings-folder {
@@ -591,11 +600,16 @@
 
 .settings-folder .field {
   flex: 1;
+  min-width: 0;
+}
+
+.settings-folder .btn {
+  flex: none;
 }
 
 .settings-number-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: 12px;
 }
 
@@ -639,7 +653,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 40px;
   font-size: 14px;
+}
+
+.checkbox-row input[type="checkbox"] {
+  accent-color: var(--color-primary);
 }
 
 .dialog__hint {
@@ -717,7 +736,7 @@
 }
 
 .queue-row__name {
-  max-width: 280px;
+  max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

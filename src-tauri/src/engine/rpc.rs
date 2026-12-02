@@ -83,11 +83,8 @@ impl RpcClient {
     }
 
     pub async fn add_uri(&self, url: &str, options: Map<String, Value>) -> EngineResult<Gid> {
-        self.call(
-            "aria2.addUri",
-            vec![Value::String(url.to_string()), Value::Object(options)],
-        )
-        .await
+        self.call("aria2.addUri", add_uri_params(url, options))
+            .await
     }
 
     pub async fn pause(&self, gid: &str) -> EngineResult<()> {
@@ -178,6 +175,14 @@ impl RpcClient {
     }
 }
 
+/// Builds aria2.addUri parameters: `uris` must be an array of URI strings.
+fn add_uri_params(url: &str, options: Map<String, Value>) -> Vec<Value> {
+    vec![
+        Value::Array(vec![Value::String(url.to_string())]),
+        Value::Object(options),
+    ]
+}
+
 pub fn parse_response(value: Value) -> EngineResult<Value> {
     let response: RpcResponse = serde_json::from_value(value).map_err(EngineError::from)?;
 
@@ -222,15 +227,28 @@ mod tests {
     fn serializes_add_uri_with_and_without_options() {
         let body = client().request_body(
             "aria2.addUri",
-            vec![json!("https://example.com"), json!({})],
+            add_uri_params("https://example.com", Map::new()),
         );
         assert_eq!(body["params"][2], json!({}));
 
+        let mut options = Map::new();
+        options.insert("dir".into(), json!("/tmp"));
         let body = client().request_body(
             "aria2.addUri",
-            vec![json!("https://example.com"), json!({"dir": "/tmp"})],
+            add_uri_params("https://example.com", options),
         );
+        assert_eq!(body["params"][1], json!(["https://example.com"]));
         assert_eq!(body["params"][2]["dir"], "/tmp");
+    }
+
+    #[test]
+    fn add_uri_wraps_the_url_in_a_uri_array() {
+        let params = add_uri_params("https://example.com/file.zip", Map::new());
+        let body = client().request_body("aria2.addUri", params);
+
+        assert_eq!(body["params"][0], "token:secret");
+        assert_eq!(body["params"][1], json!(["https://example.com/file.zip"]));
+        assert_eq!(body["params"][2], json!({}));
     }
 
     #[test]

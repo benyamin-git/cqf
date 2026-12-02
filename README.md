@@ -4,15 +4,15 @@ CQF is a clipboard-first download manager for Linux and Windows. It watches the
 clipboard while Capture is armed, collects http and https links, and sends
 accepted batches to aria2.
 
-> Early development. v0.1.1 is the latest release.
+> Early development. v0.1.2 is the latest release.
 
 ## Download
 
 | Platform | Download |
 | --- | --- |
-| Linux x86_64 (AppImage) | [CQF-v0.1.1-linux-x86_64.AppImage](https://github.com/benyamin-git/cqf/releases/download/v0.1.1/CQF-v0.1.1-linux-x86_64.AppImage) |
-| Linux amd64 (deb) | [CQF-v0.1.1-linux-amd64.deb](https://github.com/benyamin-git/cqf/releases/download/v0.1.1/CQF-v0.1.1-linux-amd64.deb) |
-| Windows x64 (installer) | [CQF-v0.1.1-windows-x64-setup.exe](https://github.com/benyamin-git/cqf/releases/download/v0.1.1/CQF-v0.1.1-windows-x64-setup.exe) |
+| Linux x86_64 (AppImage) | [CQF-v0.1.2-linux-x86_64.AppImage](https://github.com/benyamin-git/cqf/releases/download/v0.1.2/CQF-v0.1.2-linux-x86_64.AppImage) |
+| Linux amd64 (deb) | [CQF-v0.1.2-linux-amd64.deb](https://github.com/benyamin-git/cqf/releases/download/v0.1.2/CQF-v0.1.2-linux-amd64.deb) |
+| Windows x64 (installer) | [CQF-v0.1.2-windows-x64-setup.exe](https://github.com/benyamin-git/cqf/releases/download/v0.1.2/CQF-v0.1.2-windows-x64-setup.exe) |
 
 Older versions and prereleases are on the
 [releases page](https://github.com/benyamin-git/cqf/releases).
@@ -27,14 +27,14 @@ Linux builds use the system aria2 installation. Windows builds bundle
 Run the AppImage:
 
 ```sh
-chmod +x CQF-v0.1.1-linux-x86_64.AppImage
-./CQF-v0.1.1-linux-x86_64.AppImage
+chmod +x CQF-v0.1.2-linux-x86_64.AppImage
+./CQF-v0.1.2-linux-x86_64.AppImage
 ```
 
 Or install the deb package:
 
 ```sh
-sudo apt install ./CQF-v0.1.1-linux-amd64.deb
+sudo apt install ./CQF-v0.1.2-linux-amd64.deb
 ```
 
 Install aria2 before the first download:
@@ -48,7 +48,7 @@ The first-run screen also accepts an existing `aria2c` binary if it is not on
 
 ### Windows
 
-Run `CQF-v0.1.1-windows-x64-setup.exe`. aria2 is bundled, so no separate engine
+Run `CQF-v0.1.2-windows-x64-setup.exe`. aria2 is bundled, so no separate engine
 install is needed.
 
 ### From source
@@ -150,9 +150,9 @@ cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
 Check that the three version fields agree, then create and push a version tag:
 
 ```sh
-node scripts/verify-version.mjs 0.1.1
-git tag v0.1.1
-git push origin v0.1.1
+node scripts/verify-version.mjs 0.1.2
+git tag v0.1.2
+git push origin v0.1.2
 ```
 
 The release workflow builds the Linux AppImage and deb packages and the Windows

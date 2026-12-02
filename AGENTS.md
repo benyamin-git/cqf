@@ -16,7 +16,7 @@ License: GPL-3.0-only.
 - `npm run tauri:build` — desktop release bundle
 - `cargo test --manifest-path src-tauri/Cargo.toml`
 - `cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings`
-- `node scripts/verify-version.mjs 0.1.1` — check all version fields
+- `node scripts/verify-version.mjs 0.1.2` — check all version fields
 - `node scripts/fetch-aria2-windows.mjs --verify` — verify the Windows sidecar
 
 There is no web server port: CQF is a desktop app, so it has no dashboard entry.
@@ -31,6 +31,7 @@ There is no web server port: CQF is a desktop app, so it has no dashboard entry.
 ## State
 
 - `.ai-state` is git-ignored; one line describing where work last stopped.
+- Open work is tracked in `TODO.md`.
 
 ## Manual checks
 
@@ -44,3 +45,5 @@ on a desktop session.
   `CQF-v<version>-linux-amd64.deb`, `CQF-v<version>-windows-x64-setup.exe`.
 - Version must match the tag, `package.json`, `src-tauri/Cargo.toml`, and
   `src-tauri/tauri.conf.json`.
+- Signed updater artifacts stay disabled until `CQF_UPDATER_PUBKEY` is set; see
+  `TODO.md`.

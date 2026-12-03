@@ -16,7 +16,7 @@ License: GPL-3.0-only.
 - `npm run tauri:build` — desktop release bundle
 - `cargo test --manifest-path src-tauri/Cargo.toml`
 - `cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings`
-- `node scripts/verify-version.mjs 0.1.2` — check all version fields
+- `node scripts/verify-version.mjs 0.1.3` — check all version fields
 - `node scripts/fetch-aria2-windows.mjs --verify` — verify the Windows sidecar
 
 There is no web server port: CQF is a desktop app, so it has no dashboard entry.

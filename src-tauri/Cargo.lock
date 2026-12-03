@@ -669,7 +669,7 @@ dependencies = [
 
 [[package]]
 name = "cqf"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "linkify",
  "rand 0.8.8",

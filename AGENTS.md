@@ -27,6 +27,8 @@ There is no web server port: CQF is a desktop app, so it has no dashboard entry.
 - Themes: Light / Dark / OLED; first run follows prefers-color-scheme; OLED opt-in
 - Type: JetBrains Mono variable (single family)
 - Approved: 2026-11-30
+- App icon: skill `pcon` two-sign mark (`sa` + `ku`), white on black;
+  source `app-icon.svg`, regenerate with `npx tauri icon app-icon.svg`
 
 ## State
 

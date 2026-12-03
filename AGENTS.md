@@ -16,7 +16,7 @@ License: GPL-3.0-only.
 - `npm run tauri:build` — desktop release bundle
 - `cargo test --manifest-path src-tauri/Cargo.toml`
 - `cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings`
-- `node scripts/verify-version.mjs 0.1.3` — check all version fields
+- `node scripts/verify-version.mjs 0.1.2` — check all version fields
 - `node scripts/fetch-aria2-windows.mjs --verify` — verify the Windows sidecar
 
 There is no web server port: CQF is a desktop app, so it has no dashboard entry.
@@ -27,8 +27,6 @@ There is no web server port: CQF is a desktop app, so it has no dashboard entry.
 - Themes: Light / Dark / OLED; first run follows prefers-color-scheme; OLED opt-in
 - Type: JetBrains Mono variable (single family)
 - Approved: 2026-11-30
-- App icon: skill `pcon` two-sign mark (`sa` + `ku`), white on black;
-  source `app-icon.svg`, regenerate with `npx tauri icon app-icon.svg`
 
 ## State
 

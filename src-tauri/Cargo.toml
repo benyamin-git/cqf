@@ -1,6 +1,6 @@
 [package]
 name = "cqf"
-version = "0.1.3"
+version = "0.1.2"
 description = "Minimal clipboard-first download manager"
 authors = ["benyamin"]
 edition = "2021"
